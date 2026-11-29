@@ -476,6 +476,21 @@
       "category": "Developer Tools"
     },
     {
+      "name": "lageyun",
+      "source": {
+        "source": "local",
+        "path": "./plugins/lageyun"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Developer Tools"
+    },
+    {
       "name": "canva",
       "source": {
         "source": "local",
