@@ -680,6 +680,21 @@
       "interface": {
         "displayName": "AWS Core"
       }
+    },
+    {
+      "name": "teammates",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/UktobAI/ai-teammates.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "interface": {
+        "displayName": "Teammates"
+      }
     }
   ]
 }
