@@ -680,6 +680,21 @@
       "interface": {
         "displayName": "AWS Core"
       }
+    },
+    {
+      "name": "git-brief",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Kirakila7/git-brief.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "Git Brief"
+      }
     }
   ]
 }
