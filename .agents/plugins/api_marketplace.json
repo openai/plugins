@@ -680,6 +680,23 @@
       "interface": {
         "displayName": "AWS Core"
       }
+    },
+    {
+      "name": "kling-ai",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/klingai-dev/chatgpt-plugin.git",
+        "path": "plugins/Kling AI",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity",
+      "interface": {
+        "displayName": "Kling AI"
+      }
     }
   ]
 }
