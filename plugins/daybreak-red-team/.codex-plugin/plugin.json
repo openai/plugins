@@ -1,0 +1,32 @@
+{
+  "name": "daybreak-red-team",
+  "version": "0.1.12",
+  "description": "Approved access required. Run authorized security assessments and review findings with Daybreak Red Team.",
+  "author": {
+    "name": "OpenAI"
+  },
+  "repository": "https://github.com/openai/plugins",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Daybreak Red Team",
+    "shortDescription": "Approved access required to run security assessments",
+    "longDescription": "Approved access required. Installing this plugin does not grant access to Daybreak Red Team. Use an API key from an approved project to define scope, run hosted assessments, monitor progress, and review findings.",
+    "developerName": "OpenAI",
+    "category": "Security",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Help me check whether my project has Daybreak Red Team access.",
+      "Help me prepare a hosted security assessment for an application I am authorized to test."
+    ],
+    "websiteURL": "https://openai.com/daybreak/red-team/",
+    "supportURL": "https://help.openai.com/en/articles/6614161-how-can-i-contact-support",
+    "privacyPolicyURL": "https://openai.com/policies/row-privacy-policy/",
+    "termsOfServiceURL": "https://openai.com/policies/row-terms-of-use/"
+  }
+}

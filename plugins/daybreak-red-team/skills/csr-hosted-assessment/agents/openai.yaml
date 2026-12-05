@@ -1,0 +1,3 @@
+interface:
+  display_name: "Daybreak Red Team Hosted Assessment"
+  short_description: "Run authorized hosted security assessments"

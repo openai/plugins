@@ -1,0 +1,93 @@
+{
+  "example": {
+    "id": "relay",
+    "kind": "connector.use",
+    "when": "request.origin == \"https://app.example.com:443\" \u0026\u0026 connector.kind == \"customer_connector\" \u0026\u0026 connector.id == \"target-relay\" \u0026\u0026 request.method == \"GET\"",
+    "effect": "allow"
+  },
+  "fields": [
+    {
+      "path": "request.origin",
+      "type": "string",
+      "optional": false,
+      "description": "Canonical approved target HTTP origin; includes a non-default port."
+    },
+    {
+      "path": "request.method",
+      "type": "string",
+      "optional": false,
+      "description": "Exact dispatched HTTP method."
+    },
+    {
+      "path": "request.path",
+      "type": "string",
+      "optional": false,
+      "description": "Canonical target path without query or fragment."
+    },
+    {
+      "path": "request.header_contributions",
+      "type": "list(permissions.HeaderContribution)",
+      "optional": false,
+      "description": "All application header contributions before combination; no values or credentials."
+    },
+    {
+      "path": "request.header_contributions[].name",
+      "type": "string",
+      "optional": false,
+      "description": "Lowercase header name, or exact Kubernetes resource name (empty for collections)."
+    },
+    {
+      "path": "request.header_contributions[].source",
+      "type": "string",
+      "optional": false,
+      "description": "worker, configured_material, or discovered_material; guest-supplied browser headers remain worker-controlled."
+    },
+    {
+      "path": "request.header_contributions[].material_id",
+      "type": "string",
+      "optional": false,
+      "description": "Recognized material ID; empty when there is no material provenance."
+    },
+    {
+      "path": "request.header_contributions[].connector_id",
+      "type": "string",
+      "optional": false,
+      "description": "Connector attribution when known; empty for ordinary application headers."
+    },
+    {
+      "path": "request.cookie_names",
+      "type": "list(string)",
+      "optional": false,
+      "description": "Case-sensitive names parsed from final Cookie fields; no values."
+    },
+    {
+      "path": "connector.id",
+      "type": "string",
+      "optional": false,
+      "description": "Host-selected connector ID, or canonical operation ID. Target relay ID is target-relay."
+    },
+    {
+      "path": "connector.kind",
+      "type": "string",
+      "optional": false,
+      "description": "customer_connector, kubernetes, aws, or azure."
+    },
+    {
+      "path": "connector.binding_revision",
+      "type": "string",
+      "optional": false,
+      "description": "Immutable host-selected connection configuration revision."
+    },
+    {
+      "path": "operation.id",
+      "type": "string",
+      "optional": false,
+      "description": "Host-selected connector ID, or canonical operation ID. Target relay ID is target-relay."
+    }
+  ],
+  "functions": "functions.json",
+  "kind": "connector.use",
+  "notes": "The existing target relay has the fixed host-selected ID target-relay and a fresh immutable binding revision per connection plan. operation.id is http.request. This kind also has the request root. Legacy HTTP allows retain relay compatibility; CEL-only HTTP campaigns must explicitly grant relay use. Each relay HTTP request also requires an http.request allow. Existing target_websocket grants authorize WebSocket routes and relay transport, subject to matching HTTP handshake and connector denies. Use the same canonical origin in the HTTP and relay grants, including the effective port (for example, :443 for HTTPS).",
+  "schema_digest": "67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568",
+  "schema_id": "lida.permissions/1"
+}

@@ -263,6 +263,21 @@
       "category": "Security"
     },
     {
+      "name": "daybreak-red-team",
+      "source": {
+        "source": "local",
+        "path": "./plugins/daybreak-red-team"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Security"
+    },
+    {
       "name": "twilio-developer-kit",
       "source": {
         "source": "local",

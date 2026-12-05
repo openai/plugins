@@ -1,0 +1,4 @@
+interface:
+  display_name: "Daybreak Red Team Campaign Preparation"
+  short_description: "Prepare portable, client-authorized Daybreak Red Team handoffs"
+  default_prompt: "Use $csr-prepare-campaign to scope an authorized local or explicitly approved remote HTTPS assessment, confirm its rules of engagement, and prepare a bounded campaign plus separate executor handoff without probing the target or execution host."

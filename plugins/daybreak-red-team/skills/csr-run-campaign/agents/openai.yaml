@@ -1,0 +1,3 @@
+interface:
+  display_name: "Daybreak Red Team Standalone Campaign"
+  short_description: "Run authorized security assessments on Linux"
