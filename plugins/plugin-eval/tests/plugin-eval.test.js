@@ -660,6 +660,19 @@ test("summary includes deductions, category totals, and risk reasons", async () 
   assert.equal(result.summary.scoreBreakdown.finalScore, result.summary.score);
 });
 
+test("CLI rejects unknown options and missing option values", async () => {
+  const skillPath = path.join(fixturesRoot, "minimal-skill");
+
+  await assert.rejects(
+    execFileAsync(nodeBin, [cliPath, "analyze", skillPath, "--format"], { cwd: repoRoot }),
+    /Missing value for --format/,
+  );
+  await assert.rejects(
+    execFileAsync(nodeBin, [cliPath, "analyze", skillPath, "--unknown"], { cwd: repoRoot }),
+    /Unknown option: --unknown/,
+  );
+});
+
 test("CLI analyze, report, compare, and explain-budget commands work together", async () => {
   const tempDir = await makeTempDir("plugin-eval-cli");
   const resultPath = path.join(tempDir, "result.json");
