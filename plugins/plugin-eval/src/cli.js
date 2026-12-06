@@ -53,8 +53,29 @@ function parseOptions(argv) {
     briefOut: null,
   };
 
+  const valueOptions = new Set([
+    "--format",
+    "--output",
+    "--metric-pack",
+    "--observed-usage",
+    "--config",
+    "--usage-out",
+    "--result-out",
+    "--model",
+    "--goal",
+    "--request",
+    "--brief-out",
+  ]);
+
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+    if (valueOptions.has(arg)) {
+      const value = argv[index + 1];
+      if (!value || value === "--help" || value === "-h" || value.startsWith("--")) {
+        throw new Error(`Missing value for ${arg}.`);
+      }
+    }
+
     if (arg === "--format") {
       options.format = argv[index + 1];
       index += 1;
@@ -92,6 +113,8 @@ function parseOptions(argv) {
       index += 1;
     } else if (arg === "--help" || arg === "-h") {
       options.help = true;
+    } else if (arg.startsWith("-")) {
+      throw new Error(`Unknown option: ${arg}`);
     } else {
       positional.push(arg);
     }
