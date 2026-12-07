@@ -85,6 +85,8 @@ export async function scanResultTar(input, byteLength, { outputDir, signal } = {
     }
     await parsing;
     const present = new Set(entries.filter(entry => !entry.directory).map(entry => entry.name));
+    // Segmented runs also require events.jsonl. The native reader verifies its
+    // layout marker before reading the segments in journal/manifest.json.
     const previewAvailable = present.has('run.json') && present.has('events.jsonl');
     let failureMessage;
     if (!previewAvailable && diagnostic.has('red-runtime-diagnostic.json')) {
