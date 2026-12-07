@@ -122,7 +122,8 @@ public sealed class LidaLocalPath : IDisposable {
         $isLeaf = $true
         while ($null -ne $entry) {
             $ancestor = $entry.GetAccessControl()
-            Assert-ControlledDirectoryAcl $ancestor $trusted (-not $isLeaf)
+            $driveRoot = -not $isLeaf -and $null -eq $entry.Parent
+            Assert-ControlledDirectoryAcl $ancestor $trusted (-not $isLeaf) $driveRoot
             $isLeaf = $false
             $entry = $entry.Parent
         }
