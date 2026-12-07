@@ -843,7 +843,7 @@
       "name": "teammates",
       "source": {
         "source": "url",
-        "url": "https://github.com/UktobAI/ai-teammates.git"
+        "url": "https://github.com/Teammates-AI/ai-teammates.git"
       },
       "policy": {
         "installation": "AVAILABLE",
