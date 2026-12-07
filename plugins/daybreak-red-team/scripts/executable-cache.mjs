@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, mkdir, open, realpath, stat } from 'node:fs/promises';
-import { dirname } from 'node:path';
-import { assertLocalPath, checkLocalAccess, checkWindowsAccess } from './local-file-access.mjs';
+import { lstat, mkdir, open, realpath, rename, rm, stat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { assertLocalPath, checkLocalAccess, checkWindowsAccess, privateTemp } from './local-file-access.mjs';
 
 export async function executableDirectory(directory, kind) {
   assertLocalPath(directory);
@@ -10,15 +10,32 @@ export async function executableDirectory(directory, kind) {
     // Validate the nearest existing ancestor before mkdir can touch the path.
     // Only a native locality-walk ENOENT permits climbing; all other failures
     // (including junctions, network volumes and ACL failures) remain fatal.
-    for (let parent = directory;; parent = dirname(parent)) {
+    let parent = directory;
+    for (;; parent = dirname(parent)) {
       try { await checkWindowsAccess(parent, 'controlled-directory'); break; }
       catch (error) { if (error.code !== 'ENOENT' || dirname(parent) === parent) throw error; }
     }
+    if (parent !== directory) {
+      const base = dirname(directory);
+      if (base !== parent) {
+        await mkdir(base, { recursive: true });
+        await checkWindowsAccess(base, 'controlled-directory');
+      }
+      // Elevated Windows processes may create directories owned by Administrators.
+      // Set user ownership on a fresh sibling before exposing the cache to other
+      // processes. Never change permissions on an existing cache or a race winner.
+      const staging = await privateTemp(join(base, '.cache-'));
+      try { await rename(staging, directory); }
+      catch (error) {
+        await rm(staging, { recursive: true, force: true });
+        // Windows cannot rename over an existing directory. Validate the winner.
+        if (!['EEXIST', 'ENOTEMPTY', 'EPERM', 'EACCES'].includes(error.code)) throw error;
+      }
+    }
+    await checkWindowsAccess(directory, 'private-directory');
+  } else {
+    await mkdir(directory, { recursive: true, mode: 0o700 });
   }
-  await mkdir(directory, { recursive: true, mode: 0o700 });
-  // Return a canonical path whose entries cannot be replaced by another user.
-  // Preserve existing permissions: reject unsafe ancestry instead of chmodding it.
-  if (process.platform === 'win32') await checkWindowsAccess(directory, 'private-directory');
   const canonical = await realpath(directory);
   for (let parent = canonical; process.platform !== 'win32'; parent = dirname(parent)) {
     const info = await stat(parent);

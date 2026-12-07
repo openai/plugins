@@ -1,10 +1,10 @@
-import { readFile, rm } from 'node:fs/promises';
+import { chmod, link, readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { executableDirectory, verifiedCache } from './executable-cache.mjs';
-import { downloadRelease, installLocal } from './install.mjs';
-import { privateTemp } from './local-file-access.mjs';
+import { downloadRelease } from './install.mjs';
+import { privateTemp, sealCreatedCopy } from './local-file-access.mjs';
 
 // Both scripts/ and the generated mcp/ chunks sit directly below the plugin root.
 const pluginRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -38,10 +38,15 @@ export async function resolveViewer({ signal, root = pluginRoot, target = `${pro
   try {
     const source = join(staging, name);
     await downloadRelease({ signedBlobUrl: url, checksum: sha256 }, source, { fetchImpl, signal, maxBytes: size });
+    // The download was exclusively created in a private directory on the same
+    // volume. Give it its final permissions before publishing it atomically.
+    if (process.platform === 'win32') await sealCreatedCopy(source);
+    else await chmod(source, 0o755);
     signal?.throwIfAborted();
-    // Atomic publication also covers two Codex processes opening a viewer at once.
-    if (!await installLocal(source, binary) && !await verified()) {
-      throw new Error('The cached Daybreak Red Team viewer disappeared during installation.');
+    try { await link(source, binary); }
+    catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (!await verified()) throw new Error('The cached Daybreak Red Team viewer disappeared during installation.');
     }
     return binary;
   } finally { await rm(staging, { recursive: true, force: true }); }
