@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "kling-ai": {
+      "type": "http",
+      "url": "https://klingai.com/mcp/plugin",
+      "scopes": [
+        "generation.create",
+        "generation.read",
+        "account.credit.read"
+      ]
+    }
+  }
+}

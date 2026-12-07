@@ -1,0 +1,10 @@
+{
+  "name": "kling-ai-global",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Official Kling AI Global image and video generation plugin.",
+  "engines": {
+    "node": ">=20"
+  }
+}

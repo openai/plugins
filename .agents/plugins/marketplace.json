@@ -838,6 +838,30 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "kling-ai-global",
+      "source": {
+        "source": "local",
+        "path": "./plugins/kling-ai-global"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity"
+    },
+    {
+      "name": "kling-ai-china",
+      "source": {
+        "source": "local",
+        "path": "./plugins/kling-ai-china"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity"
     }
   ]
 }
