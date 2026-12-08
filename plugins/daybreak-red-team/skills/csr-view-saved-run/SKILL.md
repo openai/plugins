@@ -30,9 +30,9 @@ declared by the authenticated API. Extraction uses bounded memory without a
 retained decompressed TAR. Other formats require a separately verified complete
 local run directory.
 
-Self-contained packages include the viewer. Packages with `viewer-assets.json`
-download and verify only the current platform on the first dashboard open,
-then reuse the cached executable. For offline first use, configure a trusted
+Display the dashboard as soon as the open tool returns `viewerId`. The loading
+screen stays visible while the plugin downloads and verifies the viewer for
+this platform. Subsequent opens reuse the verified executable. For offline first use, configure a trusted
 absolute `LIDA_VIEWER_PATH` before starting MCP.
 Do not install a full Linux assessment runtime on macOS or Windows to view saved results. On Windows, use a local fixed drive
 and an account-owned directory whose ACL grants access only to that account,

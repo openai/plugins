@@ -17,7 +17,7 @@ export async function resolveViewer({ signal, root = pluginRoot, target = `${pro
   let manifest;
   try { manifest = await readFile(join(root, 'viewer-assets.json'), 'utf8'); }
   catch (error) {
-    // Self-contained managed and Nightly packages still ship the companions.
+    // Unpackaged development checkouts can use locally built companions.
     if (error.code === 'ENOENT') return join(root, 'bin', target, name);
     throw error;
   }

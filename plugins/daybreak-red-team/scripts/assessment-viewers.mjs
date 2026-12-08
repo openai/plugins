@@ -1,3 +1,5 @@
+import { isAbsolute } from 'node:path';
+import { checkLocalAccess } from './local-file-access.mjs';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { ResultViewers, guardProjection, summarizeDashboard } from './result-viewer.mjs';
@@ -194,8 +196,19 @@ export class AssessmentViewers extends ResultViewers {
     });
   }
 
-  async prepareDashboard(viewerId, { retry = false, signal } = {}) {
+  async prepareDashboard(viewerId, { retry = false, signal, localOnly = false } = {}) {
     if (this.closed || this.closing.has(viewerId)) throw new ViewerClosedError();
+    const saved = this.savedViewers.get(viewerId);
+    if (saved) {
+      if (this.retiredRejections.has(viewerId)) throw new DashboardAccessError();
+      if (saved.failure && !retry) return { ok: false, viewerId, code: 'temporarily_unavailable' };
+      if (!saved.opening && !this.sessions.has(viewerId)) this.startSaved(viewerId, saved);
+      if (saved.opening) return { ok: true, viewerId, state: 'opening' };
+      this.sessions.get(viewerId).projection.checkAccess?.();
+      this.touch(viewerId);
+      return { ok: true, state: 'ready', viewerId, runId: saved.runId, generation: saved.generation };
+    }
+    if (localOnly) throw new ViewerClosedError();
     const record = await viewerStep('viewer_binding', () => this.bindings.get(viewerId));
     if (!record) throw new ViewerClosedError();
     await this.boundAuth(record, { signal });
@@ -221,7 +234,20 @@ export class AssessmentViewers extends ResultViewers {
     return this.openOwned(assessmentId, signal);
   }
 
+  // Give the embedded app its handle before downloading or starting the viewer.
+  // Only a verified snapshot supplies a run ID. Local paths stay in this process.
   async openSaved(runPath, options) {
+    if (options?.prepare) {
+      if (!isAbsolute(runPath)) throw new DashboardAccessError();
+      await checkLocalAccess(runPath, { directory: true });
+      options.signal?.throwIfAborted();
+      if (this.closed) throw new ViewerClosedError();
+      const viewerId = randomUUID();
+      const saved = { runPath };
+      this.savedViewers.set(viewerId, saved);
+      this.startSaved(viewerId, saved);
+      return { ok: true, viewerId, preparing: true };
+    }
     const opened = await super.openSaved(runPath, options);
     if (options?.embedded && !this.closed) {
       const generation = randomUUID();
@@ -232,6 +258,15 @@ export class AssessmentViewers extends ResultViewers {
     return opened;
   }
 
+  startSaved(viewerId, saved) {
+    saved.failure = undefined;
+    saved.controller = new AbortController();
+    saved.opening = this.reopenSaved(viewerId, saved).catch(error => {
+      saved.failure = error;
+      if (!saved.controller.signal.aborted && !this.closed) this.reportFailure(error, { viewerId });
+    }).finally(() => { saved.opening = undefined; });
+  }
+
   async withSavedViewer(viewerId, signal, operation) {
     signal?.throwIfAborted();
     if (this.closed || this.closing.has(viewerId)) throw new ViewerClosedError();
@@ -240,8 +275,10 @@ export class AssessmentViewers extends ResultViewers {
     const failure = this.retiredRejections.get(viewerId)?.failure;
     if (failure) throw failure;
     if (saved.opening || this.retiring.has(viewerId) || !this.sessions.has(viewerId)) {
-      saved.opening ??= this.reopenSaved(viewerId, saved).finally(() => { saved.opening = undefined; });
+      if (saved.failure) throw saved.failure;
+      if (!saved.opening) this.startSaved(viewerId, saved);
       await waitFor(saved.opening, signal);
+      if (saved.failure) throw saved.failure;
     }
     if (this.closed || this.closing.has(viewerId) || this.savedViewers.get(viewerId) !== saved) throw new ViewerClosedError();
     const { generation } = saved;
@@ -253,11 +290,13 @@ export class AssessmentViewers extends ResultViewers {
     if (this.closed || this.closing.has(viewerId)) throw new ViewerClosedError();
     await this.closeSession(viewerId);
     if (this.closed || this.closing.has(viewerId)) throw new ViewerClosedError();
-    const opened = await super.openSaved(saved.runPath, { viewerId, embedded: true, signal: this.lifetime.signal });
-    if (opened.runId !== saved.runId) {
+    const signal = AbortSignal.any([this.lifetime.signal, saved.controller.signal]);
+    const opened = await super.openSaved(saved.runPath, { viewerId, embedded: true, signal });
+    if (saved.runId !== undefined && opened.runId !== saved.runId) {
       await this.closeSession(viewerId);
       throw new DashboardAccessError();
     }
+    saved.runId = opened.runId;
     saved.generation = randomUUID();
     if (!this.closed && !this.closing.has(viewerId)) this.touch(viewerId);
   }
@@ -635,6 +674,7 @@ export class AssessmentViewers extends ResultViewers {
       if (this.closing.has(viewerId)) throw new ViewerClosedError();
       this.closing.add(viewerId);
       try {
+        saved.controller?.abort();
         await Promise.allSettled([saved.opening, this.retiring.get(viewerId)]);
         if (this.sessions.has(viewerId)) return await this.closeSession(viewerId, options);
         return { ok: true, stopped: true, extractedCopyRemoved: false };
