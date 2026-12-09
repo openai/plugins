@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+# GUI-launched Codex may not inherit the interactive shell's Node PATH.
+if [ -n "${CODEX_MCP_NODE_PATH:-}" ]; then
+  exec "$CODEX_MCP_NODE_PATH" "$@"
+fi
+
+exec node "$@"

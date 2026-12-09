@@ -1,0 +1,69 @@
+{
+  "generation": "go run scripts/generate-cel-references.go",
+  "permissions_contract": {
+    "campaign_version": 5,
+    "cel_grants_supported": true,
+    "schema_id": "lida.permissions/1",
+    "schema_digest": "67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568",
+    "grant_kinds": [
+      "http.request",
+      "connector.use"
+    ],
+    "connector_kinds": [
+      "customer_connector",
+      "kubernetes",
+      "aws",
+      "azure"
+    ]
+  },
+  "resources": [
+    {
+      "path": "connectors/aws.json",
+      "sha256": "6b589c391b7c200736973e343fe81bb8876f603b8bbe891d5a95553494d6451d"
+    },
+    {
+      "path": "connectors/aws.md",
+      "sha256": "5a9a9f2b666ea5f3aa648e143a95a14dfdac9fc496853df57c5024396fb779fe"
+    },
+    {
+      "path": "connectors/azure.json",
+      "sha256": "a46e59624c11c7e9f13979f771f2a11214182dec88178044d4095d966c280b98"
+    },
+    {
+      "path": "connectors/azure.md",
+      "sha256": "6260aa01a461414bc2ea2950f30c5e5367f9505db5d8fddd3ec6fd3d98bafc55"
+    },
+    {
+      "path": "connectors/customer_connector.json",
+      "sha256": "7feb48901060b2c571a1f19f475a075f3802e6a653e1c72eccefa50b6a8204ff"
+    },
+    {
+      "path": "connectors/customer_connector.md",
+      "sha256": "f12656e7864c5c7bae92a45b416784af75b18ebb1d71cd64239c5fbb23e21322"
+    },
+    {
+      "path": "connectors/kubernetes.json",
+      "sha256": "e9bda2a9f05621f1c7a34879dfee2ead3d046545f63152515780d0ff93a9973b"
+    },
+    {
+      "path": "connectors/kubernetes.md",
+      "sha256": "d31216c5d667d5149b7db1448621a6564c41f4d3636028075bc591c6e043d374"
+    },
+    {
+      "path": "functions.json",
+      "sha256": "8ffe57409a86a69c8351ac50c073e13328ee0469352937a87b97f493466a156e"
+    },
+    {
+      "path": "http.request.json",
+      "sha256": "3bec41e9fd78d7deac73289bfe853f150534bc7113d720ff9e176b0bade794d3"
+    },
+    {
+      "path": "http.request.md",
+      "sha256": "21c93eb2b57a75fbdc1828038c49d565d04deb1f750caa61d974b72e53314513"
+    },
+    {
+      "path": "permissions-contract.json",
+      "sha256": "7299ad80916c6bd42b112458d2bc5f5127b638d4613c8b0d86d41a3dc9ceb051"
+    }
+  ]
+}

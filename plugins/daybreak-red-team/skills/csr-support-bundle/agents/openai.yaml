@@ -1,0 +1,4 @@
+interface:
+  display_name: "Daybreak Red Team Support Bundle"
+  short_description: "Collect assessment diagnostics for support"
+  default_prompt: "Use $csr-support-bundle to collect available evidence for this assessment into a local support bundle."

@@ -1,0 +1,27 @@
+{
+  "darwin-arm64": {
+    "url": "https://persistent.oaistatic.com/daybreak-red-team/viewers/darwin-arm64/4e51f6bfc86e3ba31885b125681c1acb0cc514d8aae2daab50d3452b6902460f/lida-viewer",
+    "sha256": "4e51f6bfc86e3ba31885b125681c1acb0cc514d8aae2daab50d3452b6902460f",
+    "size": 25977506
+  },
+  "darwin-x64": {
+    "url": "https://persistent.oaistatic.com/daybreak-red-team/viewers/darwin-x64/b504e21f3df8ead46775a8154dae71675d345496f4671348ca76fb630a78212a/lida-viewer",
+    "sha256": "b504e21f3df8ead46775a8154dae71675d345496f4671348ca76fb630a78212a",
+    "size": 27304512
+  },
+  "linux-x64": {
+    "url": "https://persistent.oaistatic.com/daybreak-red-team/viewers/linux-x64/c584518abda4df26247dad4e52eafce1558544c3d43a78148d1d4ebccba22d74/lida-viewer",
+    "sha256": "c584518abda4df26247dad4e52eafce1558544c3d43a78148d1d4ebccba22d74",
+    "size": 26796192
+  },
+  "win32-arm64": {
+    "url": "https://persistent.oaistatic.com/daybreak-red-team/viewers/win32-arm64/81df5df89e9f66cf1f39355fa4e04a04dfc43961fd55ab3f985394b7458b22cb/lida-viewer.exe",
+    "sha256": "81df5df89e9f66cf1f39355fa4e04a04dfc43961fd55ab3f985394b7458b22cb",
+    "size": 25574912
+  },
+  "win32-x64": {
+    "url": "https://persistent.oaistatic.com/daybreak-red-team/viewers/win32-x64/fb5236d52f6ef95e22ed8f92ba17207a29424b1c23abd3ed6ee1b33685fee1a3/lida-viewer.exe",
+    "sha256": "fb5236d52f6ef95e22ed8f92ba17207a29424b1c23abd3ed6ee1b33685fee1a3",
+    "size": 27351552
+  }
+}

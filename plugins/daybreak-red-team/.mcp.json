@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "codex-security-red": {
+      "command": "./scripts/launch-red-mcp",
+      "args": [
+        "./mcp/red-server.mjs"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "PATH",
+        "HOME",
+        "LIDA_VIEWER_PATH",
+        "CODEX_MCP_NODE_PATH",
+        "CODEX_CLI_PATH",
+        "CODEX_BIN",
+        "CODEX_HOME",
+        "CODEX_API_BASE_URL",
+        "CODEX_NIGHTLY_BACKEND_TARGET",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+        "SSL_CERT_FILE",
+        "NODE_EXTRA_CA_CERTS",
+        "SystemRoot",
+        "SYSTEMROOT",
+        "USERPROFILE",
+        "LOCALAPPDATA",
+        "TEMP",
+        "TMP"
+      ],
+      "tool_timeout_sec": 14400
+    }
+  }
+}

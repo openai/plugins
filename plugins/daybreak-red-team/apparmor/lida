@@ -1,0 +1,8 @@
+# Permit this development binary to create unprivileged user namespaces without
+# disabling Ubuntu's system-wide AppArmor user-namespace restrictions.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile lida /home/dev-user/lida/lida flags=(unconfined) {
+  userns,
+}

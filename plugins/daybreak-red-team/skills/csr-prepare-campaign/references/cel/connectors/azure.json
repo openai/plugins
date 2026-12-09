@@ -1,0 +1,111 @@
+{
+  "example": {
+    "id": "azure_inventory",
+    "kind": "connector.use",
+    "when": "connector.kind == \"azure\" \u0026\u0026 connector.id == \"azure-assessment\" \u0026\u0026 has(operation.azure) \u0026\u0026 operation.azure.service == \"arm\"",
+    "effect": "allow"
+  },
+  "fields": [
+    {
+      "path": "connector.id",
+      "type": "string",
+      "optional": false,
+      "description": "Host-selected connector ID, or canonical operation ID. Target relay ID is target-relay."
+    },
+    {
+      "path": "connector.kind",
+      "type": "string",
+      "optional": false,
+      "description": "customer_connector, kubernetes, aws, or azure."
+    },
+    {
+      "path": "connector.binding_revision",
+      "type": "string",
+      "optional": false,
+      "description": "Immutable host-selected connection configuration revision."
+    },
+    {
+      "path": "operation.id",
+      "type": "string",
+      "optional": false,
+      "description": "Host-selected connector ID, or canonical operation ID. Target relay ID is target-relay."
+    },
+    {
+      "path": "operation.azure",
+      "type": "permissions.AzureOperation",
+      "optional": true,
+      "guard": "has(operation.azure)",
+      "description": "Present only for Azure operations."
+    },
+    {
+      "path": "operation.azure.service",
+      "type": "string",
+      "optional": false,
+      "description": "Exact native service identifier, not a URL."
+    },
+    {
+      "path": "operation.azure.api",
+      "type": "string",
+      "optional": false,
+      "description": "Exact native operation name, not an IAM action."
+    }
+  ],
+  "functions": "functions.json",
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "body_base64": {
+        "contentEncoding": "base64",
+        "description": "Canonical base64; decoded body bounded by native transport and operation validation.",
+        "type": "string"
+      },
+      "headers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "value": {
+              "maxLength": 1024,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ],
+          "type": "object"
+        },
+        "maxItems": 16,
+        "type": "array"
+      },
+      "method": {
+        "maxLength": 8,
+        "minLength": 1,
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 1536,
+        "minLength": 1,
+        "type": "string"
+      },
+      "service": {
+        "maxLength": 32,
+        "type": "string"
+      }
+    },
+    "required": [
+      "method",
+      "path"
+    ],
+    "type": "object"
+  },
+  "kind": "connector.use",
+  "max_encoded_request_bytes": 16384,
+  "notes": "Existing Azure native read boundaries and configured tenant/subscription/workspace pins remain mandatory. operation.id is SERVICE.API. CEL exposes the supported service and operation name; no credential values or untyped SDK arguments are available. The request root is unavailable. Legacy operation policies remain alternative allows.",
+  "schema_digest": "67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568",
+  "schema_id": "lida.permissions/1",
+  "transport": "Existing context.call request; native provider validation further restricts paths, methods, headers, body, and operation parameters."
+}

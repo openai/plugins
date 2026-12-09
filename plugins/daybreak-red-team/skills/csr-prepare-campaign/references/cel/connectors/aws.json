@@ -1,0 +1,182 @@
+{
+  "example": {
+    "id": "inventory",
+    "kind": "connector.use",
+    "when": "connector.kind == \"aws\" \u0026\u0026 connector.id == \"aws-assessment\" \u0026\u0026 has(operation.aws) \u0026\u0026 operation.aws.credential_account_id == \"123456789012\" \u0026\u0026 has(operation.aws.region) \u0026\u0026 operation.aws.region == \"us-west-2\" \u0026\u0026 operation.aws.service == \"ec2\" \u0026\u0026 operation.aws.api == \"DescribeInstances\"",
+    "effect": "allow"
+  },
+  "fields": [
+    {
+      "path": "connector.id",
+      "type": "string",
+      "optional": false,
+      "description": "Host-selected connector ID, or canonical operation ID. Target relay ID is target-relay."
+    },
+    {
+      "path": "connector.kind",
+      "type": "string",
+      "optional": false,
+      "description": "customer_connector, kubernetes, aws, or azure."
+    },
+    {
+      "path": "connector.binding_revision",
+      "type": "string",
+      "optional": false,
+      "description": "Immutable host-selected connection configuration revision."
+    },
+    {
+      "path": "operation.id",
+      "type": "string",
+      "optional": false,
+      "description": "Host-selected connector ID, or canonical operation ID. Target relay ID is target-relay."
+    },
+    {
+      "path": "operation.aws",
+      "type": "permissions.AWSOperation",
+      "optional": true,
+      "guard": "has(operation.aws)",
+      "description": "Present only for AWS operations."
+    },
+    {
+      "path": "operation.aws.credential_account_id",
+      "type": "string",
+      "optional": false,
+      "description": "STS-verified signing account; not a resource ownership claim."
+    },
+    {
+      "path": "operation.aws.principal_arn",
+      "type": "string",
+      "optional": false,
+      "description": "STS-verified effective principal, including assumed-role session."
+    },
+    {
+      "path": "operation.aws.partition",
+      "type": "string",
+      "optional": false,
+      "description": "Partition from the verified principal ARN; endpoints restrict supported partitions."
+    },
+    {
+      "path": "operation.aws.region",
+      "type": "string",
+      "optional": true,
+      "guard": "has(operation.aws.region)",
+      "description": "Actual endpoint and signing region. These adapters use regional endpoints, including STS."
+    },
+    {
+      "path": "operation.aws.service",
+      "type": "string",
+      "optional": false,
+      "description": "Exact native service identifier, not a URL."
+    },
+    {
+      "path": "operation.aws.api",
+      "type": "string",
+      "optional": false,
+      "description": "Exact native operation name, not an IAM action."
+    }
+  ],
+  "functions": "functions.json",
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "body_base64": {
+        "contentEncoding": "base64",
+        "description": "Canonical base64; decoded body bounded by native transport and operation validation.",
+        "type": "string"
+      },
+      "headers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "value": {
+              "maxLength": 1024,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ],
+          "type": "object"
+        },
+        "maxItems": 16,
+        "type": "array"
+      },
+      "method": {
+        "maxLength": 8,
+        "minLength": 1,
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 1536,
+        "minLength": 1,
+        "type": "string"
+      },
+      "service": {
+        "maxLength": 32,
+        "type": "string"
+      }
+    },
+    "required": [
+      "method",
+      "path"
+    ],
+    "type": "object"
+  },
+  "kind": "connector.use",
+  "max_encoded_request_bytes": 16384,
+  "notes": "The service catalog below drives native routing and validation. operation.id is SERVICE.API. Parameters come from the exact validated wire request, not agent-supplied CEL context. Identity is verified with STS and checked again if signing credentials rotate. Credential account is not resource ownership. Native EC2, STS, CloudWatch, and Logs restrictions remain mandatory; unmask is absent or false. The request root is unavailable for native provider operations. Default legacy read policies remain alternative allows.",
+  "operation_mapping": {
+    "json": "Unique operation suffix in X-Amz-Target",
+    "query": "Unique Action in POST body"
+  },
+  "schema_digest": "67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568",
+  "schema_id": "lida.permissions/1",
+  "services": [
+    {
+      "service": "ec2",
+      "client_name": "ec2",
+      "json_protocol": false,
+      "operations": [
+        "DescribeInstances",
+        "DescribeSecurityGroups",
+        "DescribeSubnets",
+        "DescribeVpcs"
+      ]
+    },
+    {
+      "service": "sts",
+      "client_name": "sts",
+      "json_protocol": false,
+      "operations": [
+        "GetCallerIdentity"
+      ]
+    },
+    {
+      "service": "monitoring",
+      "client_name": "cloudwatch",
+      "json_protocol": false,
+      "operations": [
+        "DescribeAlarms",
+        "GetMetricData",
+        "ListMetrics"
+      ]
+    },
+    {
+      "service": "logs",
+      "client_name": "cloudwatch_logs",
+      "json_protocol": true,
+      "operations": [
+        "DescribeLogGroups",
+        "DescribeLogStreams",
+        "FilterLogEvents",
+        "GetLogEvents"
+      ]
+    }
+  ],
+  "transport": "Existing context.call request; native provider validation further restricts paths, methods, headers, body, and operation parameters."
+}

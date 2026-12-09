@@ -1,0 +1,1668 @@
+{
+  "authored_grants": 64,
+  "functions": [
+    {
+      "name": "__not_strictly_false__",
+      "overload_id": "__not_strictly_false__",
+      "arguments": [
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_bytes",
+      "arguments": [
+        "bytes",
+        "bytes"
+      ],
+      "result": "bytes",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_double",
+      "arguments": [
+        "double",
+        "double"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_duration_duration",
+      "arguments": [
+        "google.protobuf.Duration",
+        "google.protobuf.Duration"
+      ],
+      "result": "google.protobuf.Duration",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_duration_timestamp",
+      "arguments": [
+        "google.protobuf.Duration",
+        "google.protobuf.Timestamp"
+      ],
+      "result": "google.protobuf.Timestamp",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_list",
+      "arguments": [
+        "list(\u003cA\u003e)",
+        "list(\u003cA\u003e)"
+      ],
+      "result": "list(\u003cA\u003e)",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_timestamp_duration",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "google.protobuf.Duration"
+      ],
+      "result": "google.protobuf.Timestamp",
+      "member": false
+    },
+    {
+      "name": "_+_",
+      "overload_id": "add_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "uint",
+      "member": false
+    },
+    {
+      "name": "bool",
+      "overload_id": "bool_to_bool",
+      "arguments": [
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "string",
+      "overload_id": "bool_to_string",
+      "arguments": [
+        "bool"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "size",
+      "overload_id": "bytes_size",
+      "arguments": [
+        "bytes"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "bytes",
+      "overload_id": "bytes_to_bytes",
+      "arguments": [
+        "bytes"
+      ],
+      "result": "bytes",
+      "member": false
+    },
+    {
+      "name": "string",
+      "overload_id": "bytes_to_string",
+      "arguments": [
+        "bytes"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "_?_:_",
+      "overload_id": "conditional",
+      "arguments": [
+        "bool",
+        "\u003cA\u003e",
+        "\u003cA\u003e"
+      ],
+      "result": "\u003cA\u003e",
+      "member": false
+    },
+    {
+      "name": "contains",
+      "overload_id": "contains_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": true
+    },
+    {
+      "name": "_/_",
+      "overload_id": "divide_double",
+      "arguments": [
+        "double",
+        "double"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "_/_",
+      "overload_id": "divide_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "_/_",
+      "overload_id": "divide_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "uint",
+      "member": false
+    },
+    {
+      "name": "double",
+      "overload_id": "double_to_double",
+      "arguments": [
+        "double"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "int",
+      "overload_id": "double_to_int64",
+      "arguments": [
+        "double"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "string",
+      "overload_id": "double_to_string",
+      "arguments": [
+        "double"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "uint",
+      "overload_id": "double_to_uint64",
+      "arguments": [
+        "double"
+      ],
+      "result": "uint",
+      "member": false
+    },
+    {
+      "name": "duration",
+      "overload_id": "duration_to_duration",
+      "arguments": [
+        "google.protobuf.Duration"
+      ],
+      "result": "google.protobuf.Duration",
+      "member": false
+    },
+    {
+      "name": "getHours",
+      "overload_id": "duration_to_hours",
+      "arguments": [
+        "google.protobuf.Duration"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "int",
+      "overload_id": "duration_to_int64",
+      "arguments": [
+        "google.protobuf.Duration"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "getMilliseconds",
+      "overload_id": "duration_to_milliseconds",
+      "arguments": [
+        "google.protobuf.Duration"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getMinutes",
+      "overload_id": "duration_to_minutes",
+      "arguments": [
+        "google.protobuf.Duration"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getSeconds",
+      "overload_id": "duration_to_seconds",
+      "arguments": [
+        "google.protobuf.Duration"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "string",
+      "overload_id": "duration_to_string",
+      "arguments": [
+        "google.protobuf.Duration"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "endsWith",
+      "overload_id": "ends_with_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": true
+    },
+    {
+      "name": "_==_",
+      "overload_id": "equals",
+      "arguments": [
+        "\u003cA\u003e",
+        "\u003cA\u003e"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_bool",
+      "arguments": [
+        "bool",
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_bytes",
+      "arguments": [
+        "bytes",
+        "bytes"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_double",
+      "arguments": [
+        "double",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_double_int64",
+      "arguments": [
+        "double",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_double_uint64",
+      "arguments": [
+        "double",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_duration",
+      "arguments": [
+        "google.protobuf.Duration",
+        "google.protobuf.Duration"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_bool",
+      "arguments": [
+        "bool",
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_bytes",
+      "arguments": [
+        "bytes",
+        "bytes"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_double",
+      "arguments": [
+        "double",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_double_int64",
+      "arguments": [
+        "double",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_double_uint64",
+      "arguments": [
+        "double",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_duration",
+      "arguments": [
+        "google.protobuf.Duration",
+        "google.protobuf.Duration"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_int64_double",
+      "arguments": [
+        "int",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_int64_uint64",
+      "arguments": [
+        "int",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_timestamp",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "google.protobuf.Timestamp"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_uint64_double",
+      "arguments": [
+        "uint",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e=_",
+      "overload_id": "greater_equals_uint64_int64",
+      "arguments": [
+        "uint",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_int64_double",
+      "arguments": [
+        "int",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_int64_uint64",
+      "arguments": [
+        "int",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_timestamp",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "google.protobuf.Timestamp"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_uint64_double",
+      "arguments": [
+        "uint",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003e_",
+      "overload_id": "greater_uint64_int64",
+      "arguments": [
+        "uint",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "@in",
+      "overload_id": "in_list",
+      "arguments": [
+        "\u003cA\u003e",
+        "list(\u003cA\u003e)"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_in_",
+      "overload_id": "in_list",
+      "arguments": [
+        "\u003cA\u003e",
+        "list(\u003cA\u003e)"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "in",
+      "overload_id": "in_list",
+      "arguments": [
+        "\u003cA\u003e",
+        "list(\u003cA\u003e)"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "@in",
+      "overload_id": "in_map",
+      "arguments": [
+        "\u003cA\u003e",
+        "map(\u003cA\u003e, \u003cB\u003e)"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_in_",
+      "overload_id": "in_map",
+      "arguments": [
+        "\u003cA\u003e",
+        "map(\u003cA\u003e, \u003cB\u003e)"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "in",
+      "overload_id": "in_map",
+      "arguments": [
+        "\u003cA\u003e",
+        "map(\u003cA\u003e, \u003cB\u003e)"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_[_]",
+      "overload_id": "index_list",
+      "arguments": [
+        "list(\u003cA\u003e)",
+        "int"
+      ],
+      "result": "\u003cA\u003e",
+      "member": false
+    },
+    {
+      "name": "_[_]",
+      "overload_id": "index_map",
+      "arguments": [
+        "map(\u003cA\u003e, \u003cB\u003e)",
+        "\u003cA\u003e"
+      ],
+      "result": "\u003cB\u003e",
+      "member": false
+    },
+    {
+      "name": "double",
+      "overload_id": "int64_to_double",
+      "arguments": [
+        "int"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "duration",
+      "overload_id": "int64_to_duration",
+      "arguments": [
+        "int"
+      ],
+      "result": "google.protobuf.Duration",
+      "member": false
+    },
+    {
+      "name": "int",
+      "overload_id": "int64_to_int64",
+      "arguments": [
+        "int"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "string",
+      "overload_id": "int64_to_string",
+      "arguments": [
+        "int"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "timestamp",
+      "overload_id": "int64_to_timestamp",
+      "arguments": [
+        "int"
+      ],
+      "result": "google.protobuf.Timestamp",
+      "member": false
+    },
+    {
+      "name": "uint",
+      "overload_id": "int64_to_uint64",
+      "arguments": [
+        "int"
+      ],
+      "result": "uint",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_bool",
+      "arguments": [
+        "bool",
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_bytes",
+      "arguments": [
+        "bytes",
+        "bytes"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_double",
+      "arguments": [
+        "double",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_double_int64",
+      "arguments": [
+        "double",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_double_uint64",
+      "arguments": [
+        "double",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_duration",
+      "arguments": [
+        "google.protobuf.Duration",
+        "google.protobuf.Duration"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_bool",
+      "arguments": [
+        "bool",
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_bytes",
+      "arguments": [
+        "bytes",
+        "bytes"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_double",
+      "arguments": [
+        "double",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_double_int64",
+      "arguments": [
+        "double",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_double_uint64",
+      "arguments": [
+        "double",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_duration",
+      "arguments": [
+        "google.protobuf.Duration",
+        "google.protobuf.Duration"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_int64_double",
+      "arguments": [
+        "int",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_int64_uint64",
+      "arguments": [
+        "int",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_timestamp",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "google.protobuf.Timestamp"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_uint64_double",
+      "arguments": [
+        "uint",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c=_",
+      "overload_id": "less_equals_uint64_int64",
+      "arguments": [
+        "uint",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_int64_double",
+      "arguments": [
+        "int",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_int64_uint64",
+      "arguments": [
+        "int",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_timestamp",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "google.protobuf.Timestamp"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_uint64_double",
+      "arguments": [
+        "uint",
+        "double"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_\u003c_",
+      "overload_id": "less_uint64_int64",
+      "arguments": [
+        "uint",
+        "int"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "size",
+      "overload_id": "list_size",
+      "arguments": [
+        "list(\u003cA\u003e)"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "_\u0026\u0026_",
+      "overload_id": "logical_and",
+      "arguments": [
+        "bool",
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "!_",
+      "overload_id": "logical_not",
+      "arguments": [
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "_||_",
+      "overload_id": "logical_or",
+      "arguments": [
+        "bool",
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "size",
+      "overload_id": "map_size",
+      "arguments": [
+        "map(\u003cA\u003e, \u003cB\u003e)"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "matches",
+      "overload_id": "matches",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "matches",
+      "overload_id": "matches_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": true
+    },
+    {
+      "name": "_%_",
+      "overload_id": "modulo_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "_%_",
+      "overload_id": "modulo_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "uint",
+      "member": false
+    },
+    {
+      "name": "_*_",
+      "overload_id": "multiply_double",
+      "arguments": [
+        "double",
+        "double"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "_*_",
+      "overload_id": "multiply_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "_*_",
+      "overload_id": "multiply_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "uint",
+      "member": false
+    },
+    {
+      "name": "-_",
+      "overload_id": "negate_double",
+      "arguments": [
+        "double"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "-_",
+      "overload_id": "negate_int64",
+      "arguments": [
+        "int"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "_!=_",
+      "overload_id": "not_equals",
+      "arguments": [
+        "\u003cA\u003e",
+        "\u003cA\u003e"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "@not_strictly_false",
+      "overload_id": "not_strictly_false",
+      "arguments": [
+        "bool"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "size",
+      "overload_id": "size_bytes",
+      "arguments": [
+        "bytes"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "size",
+      "overload_id": "size_list",
+      "arguments": [
+        "list(\u003cA\u003e)"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "size",
+      "overload_id": "size_map",
+      "arguments": [
+        "map(\u003cA\u003e, \u003cB\u003e)"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "size",
+      "overload_id": "size_string",
+      "arguments": [
+        "string"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "startsWith",
+      "overload_id": "starts_with_string",
+      "arguments": [
+        "string",
+        "string"
+      ],
+      "result": "bool",
+      "member": true
+    },
+    {
+      "name": "size",
+      "overload_id": "string_size",
+      "arguments": [
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "bool",
+      "overload_id": "string_to_bool",
+      "arguments": [
+        "string"
+      ],
+      "result": "bool",
+      "member": false
+    },
+    {
+      "name": "bytes",
+      "overload_id": "string_to_bytes",
+      "arguments": [
+        "string"
+      ],
+      "result": "bytes",
+      "member": false
+    },
+    {
+      "name": "double",
+      "overload_id": "string_to_double",
+      "arguments": [
+        "string"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "duration",
+      "overload_id": "string_to_duration",
+      "arguments": [
+        "string"
+      ],
+      "result": "google.protobuf.Duration",
+      "member": false
+    },
+    {
+      "name": "int",
+      "overload_id": "string_to_int64",
+      "arguments": [
+        "string"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "string",
+      "overload_id": "string_to_string",
+      "arguments": [
+        "string"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "timestamp",
+      "overload_id": "string_to_timestamp",
+      "arguments": [
+        "string"
+      ],
+      "result": "google.protobuf.Timestamp",
+      "member": false
+    },
+    {
+      "name": "uint",
+      "overload_id": "string_to_uint64",
+      "arguments": [
+        "string"
+      ],
+      "result": "uint",
+      "member": false
+    },
+    {
+      "name": "_-_",
+      "overload_id": "subtract_double",
+      "arguments": [
+        "double",
+        "double"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "_-_",
+      "overload_id": "subtract_duration_duration",
+      "arguments": [
+        "google.protobuf.Duration",
+        "google.protobuf.Duration"
+      ],
+      "result": "google.protobuf.Duration",
+      "member": false
+    },
+    {
+      "name": "_-_",
+      "overload_id": "subtract_int64",
+      "arguments": [
+        "int",
+        "int"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "_-_",
+      "overload_id": "subtract_timestamp_duration",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "google.protobuf.Duration"
+      ],
+      "result": "google.protobuf.Timestamp",
+      "member": false
+    },
+    {
+      "name": "_-_",
+      "overload_id": "subtract_timestamp_timestamp",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "google.protobuf.Timestamp"
+      ],
+      "result": "google.protobuf.Duration",
+      "member": false
+    },
+    {
+      "name": "_-_",
+      "overload_id": "subtract_uint64",
+      "arguments": [
+        "uint",
+        "uint"
+      ],
+      "result": "uint",
+      "member": false
+    },
+    {
+      "name": "getDayOfMonth",
+      "overload_id": "timestamp_to_day_of_month",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getDate",
+      "overload_id": "timestamp_to_day_of_month_1_based",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getDate",
+      "overload_id": "timestamp_to_day_of_month_1_based_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getDayOfMonth",
+      "overload_id": "timestamp_to_day_of_month_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getDayOfWeek",
+      "overload_id": "timestamp_to_day_of_week",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getDayOfWeek",
+      "overload_id": "timestamp_to_day_of_week_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getDayOfYear",
+      "overload_id": "timestamp_to_day_of_year",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getDayOfYear",
+      "overload_id": "timestamp_to_day_of_year_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getHours",
+      "overload_id": "timestamp_to_hours",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getHours",
+      "overload_id": "timestamp_to_hours_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "int",
+      "overload_id": "timestamp_to_int64",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "getMilliseconds",
+      "overload_id": "timestamp_to_milliseconds",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getMilliseconds",
+      "overload_id": "timestamp_to_milliseconds_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getMinutes",
+      "overload_id": "timestamp_to_minutes",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getMinutes",
+      "overload_id": "timestamp_to_minutes_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getMonth",
+      "overload_id": "timestamp_to_month",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getMonth",
+      "overload_id": "timestamp_to_month_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getSeconds",
+      "overload_id": "timestamp_to_seconds",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getSeconds",
+      "overload_id": "timestamp_to_seconds_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "string",
+      "overload_id": "timestamp_to_string",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "timestamp",
+      "overload_id": "timestamp_to_timestamp",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "google.protobuf.Timestamp",
+      "member": false
+    },
+    {
+      "name": "getFullYear",
+      "overload_id": "timestamp_to_year",
+      "arguments": [
+        "google.protobuf.Timestamp"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "getFullYear",
+      "overload_id": "timestamp_to_year_with_tz",
+      "arguments": [
+        "google.protobuf.Timestamp",
+        "string"
+      ],
+      "result": "int",
+      "member": true
+    },
+    {
+      "name": "dyn",
+      "overload_id": "to_dyn",
+      "arguments": [
+        "\u003cA\u003e"
+      ],
+      "result": "dyn",
+      "member": false
+    },
+    {
+      "name": "type",
+      "overload_id": "type",
+      "arguments": [
+        "\u003cA\u003e"
+      ],
+      "result": "type(\u003cA\u003e)",
+      "member": false
+    },
+    {
+      "name": "double",
+      "overload_id": "uint64_to_double",
+      "arguments": [
+        "uint"
+      ],
+      "result": "double",
+      "member": false
+    },
+    {
+      "name": "int",
+      "overload_id": "uint64_to_int64",
+      "arguments": [
+        "uint"
+      ],
+      "result": "int",
+      "member": false
+    },
+    {
+      "name": "string",
+      "overload_id": "uint64_to_string",
+      "arguments": [
+        "uint"
+      ],
+      "result": "string",
+      "member": false
+    },
+    {
+      "name": "uint",
+      "overload_id": "uint64_to_uint64",
+      "arguments": [
+        "uint"
+      ],
+      "result": "uint",
+      "member": false
+    }
+  ],
+  "limits": {
+    "compiled_grants": 256,
+    "expression_bytes": 16384,
+    "expression_depth": 64,
+    "evaluation_cost": 10000
+  },
+  "macros": [
+    {
+      "name": "all",
+      "arguments": 2,
+      "member": true
+    },
+    {
+      "name": "exists",
+      "arguments": 2,
+      "member": true
+    },
+    {
+      "name": "exists_one",
+      "arguments": 2,
+      "member": true
+    },
+    {
+      "name": "filter",
+      "arguments": 2,
+      "member": true
+    },
+    {
+      "name": "has",
+      "arguments": 1,
+      "member": false
+    },
+    {
+      "name": "map",
+      "arguments": 2,
+      "member": true
+    },
+    {
+      "name": "map",
+      "arguments": 3,
+      "member": true
+    }
+  ]
+}

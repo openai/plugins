@@ -1,0 +1,183 @@
+{
+  "example": {
+    "id": "pods",
+    "kind": "connector.use",
+    "when": "connector.kind == \"kubernetes\" \u0026\u0026 connector.id == \"kubernetes-staging\" \u0026\u0026 has(operation.kubernetes) \u0026\u0026 operation.kubernetes.verb in [\"get\", \"list\"] \u0026\u0026 operation.kubernetes.api_group == \"\" \u0026\u0026 operation.kubernetes.api_version == \"v1\" \u0026\u0026 operation.kubernetes.resource == \"pods\" \u0026\u0026 operation.kubernetes.subresource == \"\" \u0026\u0026 operation.kubernetes.namespace == \"assessment\" \u0026\u0026 has(operation.kubernetes.all_namespaces) \u0026\u0026 !operation.kubernetes.all_namespaces",
+    "effect": "allow"
+  },
+  "fields": [
+    {
+      "path": "connector.id",
+      "type": "string",
+      "optional": false,
+      "description": "Host-selected connector ID, or canonical operation ID. Target relay ID is target-relay."
+    },
+    {
+      "path": "connector.kind",
+      "type": "string",
+      "optional": false,
+      "description": "customer_connector, kubernetes, aws, or azure."
+    },
+    {
+      "path": "connector.binding_revision",
+      "type": "string",
+      "optional": false,
+      "description": "Immutable host-selected connection configuration revision."
+    },
+    {
+      "path": "operation.id",
+      "type": "string",
+      "optional": false,
+      "description": "Host-selected connector ID, or canonical operation ID. Target relay ID is target-relay."
+    },
+    {
+      "path": "operation.kubernetes",
+      "type": "permissions.KubernetesOperation",
+      "optional": true,
+      "guard": "has(operation.kubernetes)",
+      "description": "Present only for Kubernetes operations."
+    },
+    {
+      "path": "operation.kubernetes.cluster_id",
+      "type": "string",
+      "optional": true,
+      "guard": "has(operation.kubernetes.cluster_id)",
+      "description": "SHA-256 of the selected Kubernetes API endpoint; a binding identity, not a cluster UUID. Absent if unavailable."
+    },
+    {
+      "path": "operation.kubernetes.api_group",
+      "type": "string",
+      "optional": false,
+      "description": "Kubernetes API group; empty means the core group."
+    },
+    {
+      "path": "operation.kubernetes.api_version",
+      "type": "string",
+      "optional": false,
+      "description": "Exact Kubernetes API version from the dispatched route."
+    },
+    {
+      "path": "operation.kubernetes.resource",
+      "type": "string",
+      "optional": false,
+      "description": "Exact resource plural; arbitrary supported extension resources are possible."
+    },
+    {
+      "path": "operation.kubernetes.subresource",
+      "type": "string",
+      "optional": false,
+      "description": "Exact subresource; empty means the main resource."
+    },
+    {
+      "path": "operation.kubernetes.verb",
+      "type": "string",
+      "optional": false,
+      "description": "get, list, discovery, or self_access_review; native read boundaries remain mandatory."
+    },
+    {
+      "path": "operation.kubernetes.scope",
+      "type": "string",
+      "optional": true,
+      "guard": "has(operation.kubernetes.scope)",
+      "description": "namespaced or cluster when known; absent for unknown extension-resource scope."
+    },
+    {
+      "path": "operation.kubernetes.namespace",
+      "type": "string",
+      "optional": false,
+      "description": "Explicit namespace; empty for cluster routes or all-namespace collections, never a default namespace."
+    },
+    {
+      "path": "operation.kubernetes.all_namespaces",
+      "type": "bool",
+      "optional": true,
+      "guard": "has(operation.kubernetes.all_namespaces)",
+      "description": "True for a known namespaced resource without a namespace; absent when scope is unknown."
+    },
+    {
+      "path": "operation.kubernetes.name",
+      "type": "string",
+      "optional": false,
+      "description": "Lowercase header name, or exact Kubernetes resource name (empty for collections)."
+    },
+    {
+      "path": "operation.kubernetes.label_selector",
+      "type": "string",
+      "optional": true,
+      "guard": "has(operation.kubernetes.label_selector)",
+      "description": "Exact supplied labelSelector. It cannot prove exclusion of denied objects."
+    },
+    {
+      "path": "operation.kubernetes.field_selector",
+      "type": "string",
+      "optional": true,
+      "guard": "has(operation.kubernetes.field_selector)",
+      "description": "Exact supplied fieldSelector. It cannot prove exclusion of denied objects."
+    }
+  ],
+  "functions": "functions.json",
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "body_base64": {
+        "contentEncoding": "base64",
+        "description": "Canonical base64; decoded body bounded by native transport and operation validation.",
+        "type": "string"
+      },
+      "headers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "value": {
+              "maxLength": 1024,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ],
+          "type": "object"
+        },
+        "maxItems": 16,
+        "type": "array"
+      },
+      "method": {
+        "maxLength": 8,
+        "minLength": 1,
+        "type": "string"
+      },
+      "path": {
+        "maxLength": 1536,
+        "minLength": 1,
+        "type": "string"
+      },
+      "service": {
+        "maxLength": 32,
+        "type": "string"
+      }
+    },
+    "required": [
+      "method",
+      "path"
+    ],
+    "type": "object"
+  },
+  "kind": "connector.use",
+  "max_encoded_request_bytes": 16384,
+  "notes": "Native request method/path/query determine the facts. Canonical resource IDs are GROUP.VERSION.RESOURCE.VERB (core for the empty group); discovery and self_access_review have dedicated IDs. Requests use the existing context gateway; this is no new operation API. Unknown CRD scope is absent, never guessed. Selectors do not establish exclusion from a collection deny. Empty namespace can mean a cluster resource or all namespaces: check scope/all_namespaces. Empty subresource is the main resource. Native validation excludes secrets, watch, exec, proxy, and writes. Connector defaults still grant generic reads: select an explicit named deny-default policy with allow: [] to rely only on new CEL allows.",
+  "operation_mapping": {
+    "discovery": "Native /api, /apis, /version, and /openapi routes",
+    "get": "Resource route with NAME",
+    "list": "Collection route without NAME",
+    "resource": "/api/VERSION/[namespaces/NAMESPACE/]RESOURCE[/NAME[/SUBRESOURCE]] or /apis/GROUP/VERSION/...",
+    "self_access_review": "Validated native SelfSubjectAccessReview POST; grants no access to the reviewed operation"
+  },
+  "schema_digest": "67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568",
+  "schema_id": "lida.permissions/1",
+  "transport": "Existing context.call request; native provider validation further restricts paths, methods, headers, body, and operation parameters."
+}

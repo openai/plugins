@@ -1,0 +1,3 @@
+interface:
+  display_name: "Daybreak Red Team Saved Run Viewer"
+  short_description: "Inspect saved assessment results locally"

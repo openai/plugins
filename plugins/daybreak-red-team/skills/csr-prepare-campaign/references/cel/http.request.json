@@ -1,0 +1,69 @@
+{
+  "example": {
+    "id": "account_reads",
+    "kind": "http.request",
+    "when": "request.origin == \"https://app.example.com:443\" \u0026\u0026 request.method == \"GET\" \u0026\u0026 (request.path == \"/accounts\" || request.path.startsWith(\"/accounts/\")) \u0026\u0026 request.header_contributions.all(h, h.name == \"accept\" || (h.name == \"authorization\" \u0026\u0026 h.source == \"configured_material\" \u0026\u0026 h.material_id == \"account-token\"))",
+    "effect": "allow"
+  },
+  "fields": [
+    {
+      "path": "request.origin",
+      "type": "string",
+      "optional": false,
+      "description": "Canonical approved target HTTP origin; includes a non-default port."
+    },
+    {
+      "path": "request.method",
+      "type": "string",
+      "optional": false,
+      "description": "Exact dispatched HTTP method."
+    },
+    {
+      "path": "request.path",
+      "type": "string",
+      "optional": false,
+      "description": "Canonical target path without query or fragment."
+    },
+    {
+      "path": "request.header_contributions",
+      "type": "list(permissions.HeaderContribution)",
+      "optional": false,
+      "description": "All application header contributions before combination; no values or credentials."
+    },
+    {
+      "path": "request.header_contributions[].name",
+      "type": "string",
+      "optional": false,
+      "description": "Lowercase header name, or exact Kubernetes resource name (empty for collections)."
+    },
+    {
+      "path": "request.header_contributions[].source",
+      "type": "string",
+      "optional": false,
+      "description": "worker, configured_material, or discovered_material; guest-supplied browser headers remain worker-controlled."
+    },
+    {
+      "path": "request.header_contributions[].material_id",
+      "type": "string",
+      "optional": false,
+      "description": "Recognized material ID; empty when there is no material provenance."
+    },
+    {
+      "path": "request.header_contributions[].connector_id",
+      "type": "string",
+      "optional": false,
+      "description": "Connector attribution when known; empty for ordinary application headers."
+    },
+    {
+      "path": "request.cookie_names",
+      "type": "list(string)",
+      "optional": false,
+      "description": "Case-sensitive names parsed from final Cookie fields; no values."
+    }
+  ],
+  "functions": "functions.json",
+  "kind": "http.request",
+  "notes": "Covers the whole request, including every header contribution. request.path excludes the query and fragment: /accounts?page=1 and /accounts?page=2 have the same path. HTTP query values are not available for matching. Use all() to constrain all contributions; exists() only establishes that one is present. There are no header values or secret bytes in CEL. The approved origin set, material rules, artifact guards, leases, budgets, and durable dispatch checks still apply. Use the same canonical origin in the HTTP and relay grants, including the effective port (for example, :443 for HTTPS).",
+  "schema_digest": "67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568",
+  "schema_id": "lida.permissions/1"
+}
