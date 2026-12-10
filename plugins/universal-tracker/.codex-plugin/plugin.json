@@ -1,0 +1,25 @@
+{
+  "author": {
+    "name": "Tejaswini Jayashanker"
+  },
+  "description": "Read, update, and transition tickets across JIRA, GitLab, GitHub, and local markdown from one skill, with cross-session work logs.",
+  "interface": {
+    "capabilities": [],
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Update PROJ-123 with what we did in this session",
+      "What is the status of issue 42?",
+      "Move PROJ-456 to In Review"
+    ],
+    "developerName": "Tejaswini-Jayashanker",
+    "displayName": "Universal Tracker",
+    "longDescription": "One skill for every issue tracker. Teams lose time to tracker bookkeeping, and every agent integration hard-codes one backend. Universal Tracker puts the backend behind a small adapter layer: adding a tracker is one file, and the workflow (read / update / transition) is identical everywhere. Credentials are configured once per person; progress comments are composed from a per-ticket work log that accumulates across sessions, and posted only after human confirmation. Zero dependencies: bash + curl.",
+    "shortDescription": "One skill for JIRA, GitLab, GitHub, and local markdown tickets.",
+    "screenshots": []
+  },
+  "keywords": ["jira", "gitlab", "github", "issue-tracker", "productivity"],
+  "license": "Apache-2.0",
+  "name": "universal-tracker",
+  "repository": "https://github.com/Tejaswini-Jayashanker/universal-tracker",
+  "version": "0.1.0"
+}
