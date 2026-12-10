@@ -710,6 +710,22 @@
       "interface": {
         "displayName": "AWS Core"
       }
+    },
+    {
+      "name": "autosim",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/SakanaAI/AutoSim.git",
+        "path": "plugins/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Scientific Research",
+      "interface": {
+        "displayName": "AutoSim"
+      }
     }
   ]
 }
