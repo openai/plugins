@@ -843,7 +843,7 @@
       "name": "mcpmails",
       "source": {
         "source": "url",
-        "url": "https://github.com/FlicLabs/mcpmails.git"
+        "url": "https://github.com/FlicLabs/mcpmails-mcp.git"
       },
       "policy": {
         "installation": "AVAILABLE",
