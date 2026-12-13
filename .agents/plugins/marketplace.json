@@ -838,6 +838,21 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "agents-control",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/saparjohnick/agents_control.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "Agents Control"
+      }
     }
   ]
 }
