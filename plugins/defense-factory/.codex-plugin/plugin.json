@@ -1,0 +1,34 @@
+{
+  "name": "defense-factory",
+  "version": "0.1.0",
+  "description": "Draft or review a repository's SECURITY.md with Daybreak.",
+  "author": {
+    "name": "OpenAI"
+  },
+  "repository": "https://github.com/openai/plugins",
+  "keywords": [
+    "daybreak",
+    "security-policy",
+    "SECURITY.md"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Daybreak Security Policy",
+    "shortDescription": "Draft and review SECURITY.md",
+    "longDescription": "Document supported releases, private reporting channels, and disclosure expectations using your project's existing guidance. This edition includes only the Define Security Policy skill.",
+    "developerName": "OpenAI",
+    "category": "Security",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use $defense-factory:define-security-policy to draft SECURITY.md for this repository.",
+      "Use $defense-factory:define-security-policy to review SECURITY.md without editing it."
+    ],
+    "websiteURL": "https://openai.com/",
+    "privacyPolicyURL": "https://openai.com/policies/row-privacy-policy/",
+    "termsOfServiceURL": "https://openai.com/policies/row-terms-of-use/"
+  }
+}
