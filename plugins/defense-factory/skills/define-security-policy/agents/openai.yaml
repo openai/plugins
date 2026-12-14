@@ -1,0 +1,6 @@
+interface:
+  display_name: "Define Security Policy"
+  short_description: "Draft or review a repository's SECURITY.md"
+  default_prompt: "Use $defense-factory:define-security-policy to draft SECURITY.md and flag any unconfirmed details."
+policy:
+  allow_implicit_invocation: false
