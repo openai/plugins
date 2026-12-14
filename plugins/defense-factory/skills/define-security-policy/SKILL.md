@@ -1,6 +1,6 @@
 ---
 name: define-security-policy
-description: Define, review, or update SECURITY.md guidance for a repository or component. Use when the user wants to clarify what Codex Security should review, what is out of scope, which security properties must hold, or whether existing guidance still matches the code.
+description: Define, review, or update SECURITY.md guidance for a repository or component. Use when the user wants to clarify what Daybreak should review, what is out of scope, which security properties must hold, or whether existing guidance still matches the code.
 ---
 
 # Define a Security Policy

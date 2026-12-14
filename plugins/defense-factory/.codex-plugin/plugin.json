@@ -9,6 +9,8 @@
   "repository": "https://github.com/openai/codex-security",
   "license": "Apache-2.0",
   "keywords": [
+    "Daybreak",
+    "Daybreak Defense Factory",
     "security",
     "code-review",
     "diff-review",
@@ -43,8 +45,9 @@
       "Use $defense-factory:security-scan to scan this repository."
     ],
     "brandColor": "#111111",
-    "composerIcon": "./assets/logo.png",
-    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/defense-factory-composer.svg",
+    "logo": "./assets/defense-factory.svg",
+    "logoDark": "./assets/defense-factory-dark.svg",
     "screenshots": []
   }
 }
