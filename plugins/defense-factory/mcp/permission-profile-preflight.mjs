@@ -1,0 +1,727 @@
+// src/record.ts
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function asRecord(value) {
+  return isRecord(value) ? value : void 0;
+}
+
+// src/deep-scan/permission-profile-preflight.ts
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { createReadStream } from "node:fs";
+import { open } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
+
+// package.json
+var version = "0.1.161";
+
+// ../scripts/codex_session.mjs
+var POLICY_REFUSAL_MESSAGES = /* @__PURE__ */ new Set([
+  "This content was flagged for possible biological risk.",
+  "Request blocked by cyberPolicy.",
+  "Request blocked by a safety policy violation.",
+  "This content was flagged for possible cybersecurity risk.",
+  "This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. To get authorized for security work, join the Trusted Access for Cyber program: https://chatgpt.com/cyber",
+  "This content was flagged for potentially high-risk cyber activity.",
+  "This request has been flagged for possible biological risk.",
+  "This request has been flagged for possible cybersecurity risk.",
+  "This request has been flagged for potentially high-risk cyber activity.",
+  "The input was rejected by the content policy.",
+  "Content policy violation",
+  "This request was blocked due to a misalignment policy violation."
+]);
+function isPolicyRefusal(message) {
+  return POLICY_REFUSAL_MESSAGES.has(
+    message.trimEnd().replace(/^Error running remote compact task: /, "")
+  );
+}
+
+// src/deep-scan/errors.ts
+var DeepScanNonRetryableError = class extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = "DeepScanNonRetryableError";
+  }
+};
+function parentPolicyRefusal(error) {
+  const { codex_error_info: code, message } = asRecord(error) ?? {};
+  if (typeof message !== "string") return;
+  if (code === "cyber_policy" || code === "bio_policy" || code === "misalignment_policy_violation")
+    return message || code;
+  if (code != null && code !== "invalid_prompt" && code !== "other") return;
+  if (isPolicyRefusal(message)) return message;
+}
+
+// src/executable-path.ts
+import { win32 } from "node:path";
+function executablePathForSpawn(command) {
+  if (process.platform !== "win32" || !win32.isAbsolute(command))
+    return command;
+  const root = win32.parse(command).root;
+  return root === "\\" || root === "/" ? command : win32.toNamespacedPath(command);
+}
+
+// ../scripts/codex_profile.mjs
+function isPermissionProfileFallbackWarning(message, profileId) {
+  if (typeof message !== "string") return false;
+  const prefix = `Configured value for \`permission_profile\` is disallowed by requirements; falling back from \`${profileId}\` to required value \``;
+  const warning = message.trim();
+  return warning.startsWith(prefix) && warning.endsWith("`.");
+}
+
+// src/deep-scan/permission-profile-preflight.ts
+var DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID = "codex_security_deep_scan_worker";
+async function readDeepScanRuntimeConfig(options, inspect) {
+  return withPreflightClient(options, async (client) => {
+    const response = await client.request("config/read", {
+      cwd: options.configCwd ?? options.cwd,
+      includeLayers: false
+    });
+    let config = asRecord(response.config);
+    if (!config) throw malformedPreflightError(options.context);
+    if (options.plugin) {
+      const detail = await client.request("plugin/read", options.plugin).catch(() => void 0);
+      options.signal.throwIfAborted();
+      const plugin = asRecord(detail?.plugin);
+      const summary = asRecord(plugin?.summary);
+      const servers = plugin?.mcpServers;
+      if (summary?.installed !== true || summary.enabled !== true || !Array.isArray(servers) || !servers.every((name) => typeof name === "string"))
+        return void 0;
+      config = {
+        ...config,
+        mcp_servers: {
+          ...Object.fromEntries(servers.map((name) => [name, {}])),
+          ...asRecord(config.mcp_servers)
+        }
+      };
+    }
+    if (!inspect) return config;
+    return inspect(config, async (serverName) => {
+      const result = await client.request("mcpServerStatus/list", {
+        serverName,
+        detail: "toolsAndAuthOnly"
+      }).catch(() => void 0);
+      options.signal.throwIfAborted();
+      const match = Array.isArray(result?.data) ? result.data.map(asRecord).find((entry) => entry?.name === serverName) : void 0;
+      const tools = asRecord(match?.tools);
+      return match?.toolsError === null && tools !== void 0 && Object.keys(tools).length === 0;
+    });
+  });
+}
+async function readDeepScanRuntimeConfigWithOrigins(options) {
+  return withPreflightClient(
+    options,
+    (client) => client.request("config/read", { cwd: options.cwd, includeLayers: true })
+  );
+}
+async function workerTurnWasRefused(options, threadId, failure) {
+  return withPreflightClient(options, async (client) => {
+    const { data } = await client.request("thread/turns/list", {
+      threadId,
+      limit: 1
+    });
+    const turn = Array.isArray(data) ? asRecord(data[0]) : void 0;
+    if (turn?.status !== "failed") return false;
+    if (failure.turnId !== void 0 ? turn.id !== failure.turnId : typeof turn.startedAt !== "number" || turn.startedAt < failure.startedAt)
+      return false;
+    const error = asRecord(turn.error);
+    if (error?.message !== failure.message) return false;
+    return error.codexErrorInfo === "cyberPolicy" || error.codexErrorInfo === "bioPolicy" || error.codexErrorInfo === "misalignmentPolicyViolation";
+  });
+}
+async function readDeepScanParentTurn(options) {
+  return withPreflightClient(options, async (client) => {
+    let response;
+    try {
+      response = await client.request("thread/read", {
+        threadId: options.parentTurn.threadId,
+        includeTurns: false
+      });
+    } catch (error) {
+      const nativeError = asRecord(
+        error instanceof Error ? error.cause : void 0
+      );
+      if (nativeError?.code === -32600 && nativeError.message === `thread not loaded: ${options.parentTurn.threadId}`)
+        return void 0;
+      throw error;
+    }
+    const thread = asRecord(response.thread);
+    if (thread?.id !== options.parentTurn.threadId || typeof thread.path !== "string")
+      return void 0;
+    return readParentRollout(
+      thread.path,
+      options.parentTurn,
+      options.watchRefusal
+    );
+  });
+}
+async function readParentRollout(path, { threadId, turnId }, watchRefusal = false) {
+  let position = 0;
+  let identity;
+  let replaying = false;
+  let context;
+  let outcome;
+  async function refresh(initial = false) {
+    let file;
+    try {
+      file = await open(path, "r");
+      const { dev, ino, size } = await file.stat();
+      const id = `${dev}:${ino}`;
+      identity ??= id;
+      if (identity !== id || size < position) return;
+      let incomplete = false;
+      let malformed;
+      if (size > position)
+        for await (const line of file.readLines({
+          start: position,
+          end: size - 1,
+          autoClose: false
+        })) {
+          if (!line.trim()) continue;
+          let entry;
+          try {
+            entry = asRecord(JSON.parse(line));
+            incomplete = false;
+          } catch (error) {
+            if (initial && !context) malformed ??= error;
+            incomplete = true;
+            continue;
+          }
+          const payload = asRecord(entry?.payload);
+          if (entry?.type === "session_meta")
+            replaying = payload?.id !== threadId;
+          if (payload?.turn_id !== turnId) continue;
+          if (entry?.type === "event_msg" && payload.type === "task_started")
+            replaying = false;
+          if (replaying) continue;
+          if (entry?.type === "turn_context") {
+            context ??= payload;
+            if (!watchRefusal) return;
+          }
+          if (!context || !watchRefusal || entry?.type !== "event_msg")
+            continue;
+          if (payload.type === "task_complete")
+            return parentPolicyRefusal(payload.error);
+          if (payload.type === "turn_aborted") return;
+        }
+      if (malformed && !context) throw malformed;
+      if (!incomplete) position = size;
+    } catch (error) {
+      if (initial && !context) throw error;
+    } finally {
+      await file?.close();
+    }
+    outcome = void 0;
+  }
+  outcome = refresh(true);
+  await outcome;
+  const program = context?.cyber_access_program;
+  return {
+    cyberAccessProgram: typeof program === "string" ? program : void 0,
+    readRefusal: watchRefusal ? () => outcome ??= refresh() : void 0
+  };
+}
+async function prepareCliDeepScanSession(options) {
+  return withPreflightClient(options, async (client) => {
+    const response = await client.request("thread/start", {
+      cwd: options.cwd,
+      threadSource: "security_scan",
+      ephemeral: false
+    });
+    const thread = asRecord(response.thread);
+    if (typeof thread?.id !== "string" || typeof thread.path !== "string" || typeof response.model !== "string") {
+      throw new Error("Codex did not return the owning Deep Scan session.");
+    }
+    await client.request("thread/inject_items", {
+      threadId: thread.id,
+      items: [
+        {
+          type: "message",
+          role: "user",
+          content: [{ type: "input_text", text: options.prompt }]
+        }
+      ]
+    });
+    let permissionProfile;
+    const input = createReadStream(thread.path, { encoding: "utf8" });
+    const lines = createInterface({ input, crlfDelay: Infinity });
+    try {
+      for await (const line of lines) {
+        if (!line.trim()) continue;
+        const entry = asRecord(JSON.parse(line));
+        if (entry?.type === "turn_context") {
+          permissionProfile = asRecord(entry.payload)?.permission_profile;
+        }
+      }
+    } finally {
+      lines.close();
+      input.destroy();
+    }
+    if (permissionProfile === void 0) {
+      throw new Error(
+        "Codex did not persist the Deep Scan session's effective permissions."
+      );
+    }
+    return {
+      threadId: thread.id,
+      model: response.model,
+      ...typeof response.reasoningEffort === "string" ? { reasoningEffort: response.reasoningEffort } : {},
+      permissionProfile
+    };
+  });
+}
+async function preflightDeepScanWorkerPermissionProfile(options) {
+  return withPreflightClient(options, async (client) => {
+    const configResponse = await client.request("config/read", {
+      cwd: options.cwd,
+      includeLayers: false
+    });
+    if (!await client.workerProfileAllowed(options.cwd)) {
+      const requirements = await client.readConfigRequirementsForClassification();
+      throw existingAllowlistExcludesProfile(requirements) ? disallowedProfileAllowlistError(options.context) : managedPolicyRejectedError(options.context);
+    }
+    const config = verifiedWorkerConfig(options, configResponse);
+    const mcpServerNames = Object.keys(asRecord(config.mcp_servers) ?? {});
+    if (!options.allowOpenAiApiKeyFallback || config.forced_login_method === "chatgpt") {
+      return { useOpenAiApiKey: false, mcpServerNames };
+    }
+    const account = await client.request("account/read", {
+      refreshToken: false
+    });
+    return {
+      mcpServerNames,
+      useOpenAiApiKey: account.requiresOpenaiAuth === true && account.account === null
+    };
+  });
+}
+async function withPreflightClient(options, operation) {
+  if (options.signal.aborted)
+    throw abortError(options.signal.reason, options.context);
+  const client = new AppServerPreflightClient(options);
+  try {
+    await client.initialize();
+    return await operation(client);
+  } catch (error) {
+    await client.close();
+    const stderr = client.stderrText;
+    if (error instanceof Error && stderr)
+      Object.defineProperty(error, "message", {
+        value: error.message + "\n" + stderr,
+        writable: true,
+        configurable: true,
+        enumerable: false
+      });
+    throw error;
+  } finally {
+    await client.close();
+  }
+}
+var AppServerPreflightClient = class {
+  constructor(options) {
+    this.options = options;
+    const args = [
+      ...options.appServerArgs ?? options.commandArgs ?? []
+    ];
+    if (options.appServerArgs === void 0) {
+      for (const override of options.configOverrides) {
+        args.push("--config", override);
+      }
+      for (const override of options.providerConfigOverrides ?? []) {
+        args.push("--config", override);
+      }
+      args.push("app-server", "--stdio");
+      if (options.configCwd !== void 0) args.push("--cd", options.configCwd);
+    }
+    this.child = spawn(executablePathForSpawn(options.codexPath), args, {
+      cwd: options.cwd,
+      ...options.env === void 0 ? {} : { env: options.env },
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true
+    });
+    this.childClose = new Promise((resolve) => {
+      this.child.once("close", () => {
+        this.childClosed = true;
+        resolve();
+      });
+    });
+    this.child.stderr.on("data", (chunk) => this.stderr.push(chunk));
+    this.stdoutLines = createInterface({
+      input: this.child.stdout,
+      crlfDelay: Infinity
+    });
+    this.stdoutLines.on("line", (line) => this.consumeStdoutLine(line));
+    this.stdoutLines.on("error", this.onStdioError);
+    this.child.stdin.on("error", this.onStdioError);
+    this.child.on("error", (error) => {
+      this.fail(codexExecutableStartError(options, error));
+    });
+    this.child.on("close", (code, signal) => {
+      if (!this.closed) {
+        this.fail(codexExecutableExitError(options, code, signal));
+      }
+    });
+    const onAbort = () => {
+      this.fail(abortError(options.signal.reason, options.context));
+      this.stopChild();
+    };
+    options.signal.addEventListener("abort", onAbort, { once: true });
+    this.removeAbortListener = () => options.signal.removeEventListener("abort", onAbort);
+  }
+  options;
+  child;
+  childClose;
+  stdoutLines;
+  pending;
+  nextId = 1;
+  stderr = [];
+  terminalError;
+  closed = false;
+  childClosed = false;
+  removeAbortListener;
+  onStdioError = (error) => {
+    const failure = codexExecutableStdioError(this.options);
+    failure.message += "\n" + error.message;
+    this.fail(failure);
+  };
+  get stderrText() {
+    return Buffer.concat(this.stderr).toString("utf8");
+  }
+  async initialize() {
+    await this.request("initialize", {
+      clientInfo: {
+        name: "codex_security_deep_scan",
+        title: "Codex Security Deep Scan",
+        version
+      },
+      capabilities: { experimentalApi: true }
+    });
+    if (this.terminalError) throw this.terminalError;
+    this.write({ jsonrpc: "2.0", method: "initialized", params: {} });
+  }
+  async workerProfileAllowed(cwd) {
+    const matches = [];
+    const seenCursors = /* @__PURE__ */ new Set();
+    let cursor;
+    while (true) {
+      const result = await this.request("permissionProfile/list", {
+        cwd,
+        ...cursor === void 0 ? {} : { cursor }
+      });
+      const data = result.data;
+      if (!Array.isArray(data))
+        throw malformedPreflightError(this.options.context);
+      for (const value of data) {
+        const entry = asRecord(value);
+        if (!entry || typeof entry.id !== "string") {
+          throw malformedPreflightError(this.options.context);
+        }
+        if (typeof entry.allowed !== "boolean")
+          throw malformedPreflightError(this.options.context);
+        if (entry.id === DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID)
+          matches.push(entry.allowed);
+      }
+      const nextCursor = result.nextCursor;
+      if (nextCursor === null) break;
+      if (typeof nextCursor !== "string" || nextCursor.length === 0 || seenCursors.has(nextCursor)) {
+        throw malformedPreflightError(this.options.context);
+      }
+      seenCursors.add(nextCursor);
+      cursor = nextCursor;
+    }
+    if (matches.length !== 1)
+      throw malformedPreflightError(this.options.context);
+    return matches[0];
+  }
+  /**
+   * Classification is best effort after the catalog already rejected the
+   * profile. An older runtime may not expose this API; that is still a safe
+   * generic managed-policy rejection, not a reason to guess at remediation.
+   */
+  async readConfigRequirementsForClassification() {
+    try {
+      return await this.request("configRequirements/read");
+    } catch (error) {
+      if (this.options.signal.aborted || isAbortError(error)) throw error;
+      return void 0;
+    }
+  }
+  request(method, params) {
+    if (this.terminalError) return Promise.reject(this.terminalError);
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending = { id, method, resolve, reject };
+      this.write({
+        jsonrpc: "2.0",
+        id,
+        method,
+        ...params === void 0 ? {} : { params }
+      });
+    });
+  }
+  async close() {
+    this.closed = true;
+    this.removeAbortListener();
+    this.stopChild();
+    if (this.childClosed) return;
+    const forcedTermination = setTimeout(() => {
+      if (this.child.exitCode === null && this.child.signalCode === null) {
+        this.child.kill("SIGKILL");
+      }
+      this.child.stdin.destroy();
+      this.child.stdout.destroy();
+      this.child.stderr.destroy();
+    }, 1e3);
+    try {
+      await this.childClose;
+    } finally {
+      clearTimeout(forcedTermination);
+    }
+  }
+  write(message) {
+    if (!this.child.stdin.writable) {
+      this.fail(codexExecutableStdioError(this.options));
+      return;
+    }
+    this.child.stdin.write(`${JSON.stringify(message)}
+`, (error) => {
+      if (error) this.onStdioError(error);
+    });
+  }
+  consumeStdoutLine(line) {
+    if (this.terminalError || line.trim().length === 0) return;
+    let value;
+    try {
+      value = JSON.parse(line);
+    } catch {
+      this.fail(malformedPreflightError(this.options.context));
+      return;
+    }
+    const message = asRecord(value);
+    if (!message) {
+      this.fail(malformedPreflightError(this.options.context));
+      return;
+    }
+    const id = message.id;
+    if (typeof id !== "number") {
+      return;
+    }
+    const pending = this.pending;
+    if (!pending || pending.id !== id) {
+      this.fail(malformedPreflightError(this.options.context));
+      return;
+    }
+    this.pending = void 0;
+    if (message.error !== void 0) {
+      pending.reject(
+        jsonRpcPreflightError(this.options, pending.method, message.error)
+      );
+      return;
+    }
+    const result = asRecord(message.result);
+    if (!result) {
+      pending.reject(malformedPreflightError(this.options.context));
+      return;
+    }
+    pending.resolve(result);
+  }
+  fail(error) {
+    if (this.terminalError) return;
+    this.terminalError = error;
+    this.pending?.reject(error);
+    this.pending = void 0;
+  }
+  stopChild() {
+    this.stdoutLines.close();
+    if (!this.child.stdin.destroyed) this.child.stdin.end();
+    if (this.child.exitCode === null && this.child.signalCode === null) {
+      this.child.kill("SIGTERM");
+    }
+  }
+};
+function verifiedWorkerConfig(options, configResponse) {
+  const config = asRecord(configResponse.config);
+  const permissions = asRecord(config?.permissions);
+  const actualProfile = asRecord(
+    permissions?.[DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID]
+  );
+  if (!actualProfile || typeof config?.default_permissions !== "string")
+    throw malformedPreflightError(options.context);
+  if (config.default_permissions !== DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID) {
+    throw profileNotSelectedError(options.context);
+  }
+  const expectedProfile = comparableProfile(options.expectedProfile);
+  const actualWithoutDescription = comparableProfile(actualProfile);
+  if (!isDeepStrictEqual(actualWithoutDescription, expectedProfile)) {
+    throw profileCollisionError(options.context);
+  }
+  return config;
+}
+function existingAllowlistExcludesProfile(response) {
+  if (!response || !Object.hasOwn(response, "requirements")) return false;
+  const requirements = asRecord(response.requirements);
+  if (!requirements || !Object.hasOwn(requirements, "allowedPermissionProfiles"))
+    return false;
+  const allowlist = asRecord(requirements.allowedPermissionProfiles);
+  if (!allowlist) return false;
+  if (Object.values(allowlist).some((value) => typeof value !== "boolean"))
+    return false;
+  return allowlist[DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID] !== true;
+}
+function comparableProfile(value) {
+  const { description: _description, ...rest } = stripNullObjectFields(
+    value
+  );
+  return rest;
+}
+function stripNullObjectFields(value) {
+  if (Array.isArray(value))
+    return value.map((entry) => stripNullObjectFields(entry));
+  const object = asRecord(value);
+  if (!object) return value;
+  return Object.fromEntries(
+    Object.entries(object).filter(([, entry]) => entry !== null).map(([key, entry]) => [key, stripNullObjectFields(entry)])
+  );
+}
+function disallowedProfileAllowlistError(context) {
+  return new DeepScanNonRetryableError(
+    `${subject(context)} cannot safely start a read-only worker because organization policy does not allow the required \`${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}\` permission profile. Ask your Codex administrator to define this read-only stub in a normal config layer:
+
+[permissions.${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}]
+extends = ":read-only"
+
+and add this entry to your existing allowlist in requirements.toml:
+
+[allowed_permission_profiles]
+${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID} = true
+
+${subject(context)} did not run.`
+  );
+}
+function managedPolicyRejectedError(context) {
+  return new DeepScanNonRetryableError(
+    `${subject(context)} cannot safely start a read-only worker because managed Codex policy rejected the required \`${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}\` permission profile. Ask your Codex administrator to review the managed permission, sandbox, and filesystem requirements. ${subject(context)} did not run.`
+  );
+}
+function profileNotSelectedError(context) {
+  return new DeepScanNonRetryableError(
+    `${subject(context)} cannot safely start a read-only worker because Codex did not select the required \`${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}\` permission profile. Ask your Codex administrator to allow that profile for ${subject(context)}. ${subject(context)} did not run.`
+  );
+}
+function profileCollisionError(context) {
+  return new DeepScanNonRetryableError(
+    `${subject(context)} cannot safely start a read-only worker because existing Codex configuration changes the reserved \`${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}\` permission profile. Ask your Codex administrator to keep the normal-config \`[permissions.${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}]\` stub limited to \`extends = ":read-only"\`; ${subject(context)} supplies its deny rules at runtime. ${subject(context)} did not run.`
+  );
+}
+function failedOperation(context) {
+  if (context === "scan-catalog")
+    return "Could not read the scan model catalog";
+  return context === "parent-config" ? "Could not read the Deep Scan parent configuration" : `${subject(context)} cannot safely verify its read-only worker permission profile`;
+}
+function malformedPreflightError(context) {
+  return new Error(
+    context === "parent-config" || context === "scan-catalog" ? `${failedOperation(context)}. Codex returned an invalid app-server response.` : `${failedOperation(context)} with this Codex configuration. ${subject(context)} did not run.`
+  );
+}
+function executableFailurePrefix(options) {
+  return `${failedOperation(options.context)} because the selected Codex executable ${JSON.stringify(options.codexPath)}`;
+}
+function jsonRpcPreflightError(options, method, value) {
+  const error = asRecord(value);
+  const code = typeof error?.code === "number" && Number.isFinite(error.code) ? error.code : void 0;
+  const api = JSON.stringify(method);
+  const prefix = executableFailurePrefix(options);
+  const message = typeof error?.message === "string" ? error.message : void 0;
+  const suffix = `${subject(options.context)} did not run.` + (message === void 0 ? "" : "\n" + message);
+  if (code === -32601)
+    return new DeepScanNonRetryableError(
+      `${prefix} does not support the required ${api} API. Update the Codex installation at that path (the desktop app if it is bundled, otherwise the selected CLI) and retry. ${suffix}`
+    );
+  const detail = code === void 0 ? "" : ` (JSON-RPC code ${code})`;
+  const configError = method === "config/read" && code === -32603 ? message ?? "" : "";
+  const typeMismatch = configError.startsWith(
+    "invalid configuration: invalid type: "
+  );
+  const duplicateKey = /^failed to read configuration layers: .+:\d+:\d+: duplicate key$/u.test(
+    configError
+  );
+  const advice = typeMismatch ? "Check the setting's type against the selected Codex version. Update that installation if the setting requires a newer version." : "Check the Codex configuration and retry.";
+  const Failure = typeMismatch || duplicateKey ? DeepScanNonRetryableError : Error;
+  return new Failure(
+    `${prefix} returned an error for ${api}${detail}. ${advice} ${suffix}`,
+    { cause: value }
+  );
+}
+function codexExecutableStartError(options, error) {
+  const code = "code" in error ? error.code : void 0;
+  const codeDetail = typeof code === "string" && /^[A-Z0-9_]+$/u.test(code) ? ` (${code})` : "";
+  const message = codexExecutableFailureMessage(
+    options,
+    "could not start" + codeDetail
+  );
+  return new Error(message + "\n" + error.message, { cause: error });
+}
+function codexExecutableExitError(options, code, signal) {
+  const operation = options.context === "parent-config" || options.context === "scan-catalog" ? "the configuration read" : "permission-profile verification";
+  const detail = code !== null ? `exited before ${operation} completed with code ${code}` : signal !== null ? `was terminated before ${operation} completed by signal ${signal}` : `exited before ${operation} completed`;
+  return new Error(codexExecutableFailureMessage(options, detail));
+}
+function codexExecutableStdioError(options) {
+  return new Error(
+    codexExecutableFailureMessage(
+      options,
+      "could not exchange app-server JSON-RPC over stdio"
+    )
+  );
+}
+function codexExecutableFailureMessage(options, detail) {
+  const { context, codexPath } = options;
+  if (context === "parent-config" || context === "scan-catalog")
+    return `${failedOperation(context)}. Codex executable ${JSON.stringify(codexPath)} ${detail}.`;
+  return `${executableFailurePrefix(options)} ${detail}. Check that the named executable runs with --version, and check CODEX_CLI_PATH/PATH, then retry. ${subject(context)} did not run.`;
+}
+function deepScanPermissionProfileFallbackError(message) {
+  if (typeof message !== "string") return void 0;
+  if (!isPermissionProfileFallbackWarning(
+    message,
+    DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID
+  ))
+    return void 0;
+  return new DeepScanNonRetryableError(
+    `Deep Scan stopped a worker because organization policy rejected the required \`${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}\` permission profile after the turn started. The worker was stopped and its results were discarded. Ask your Codex administrator to define this read-only stub in a normal config layer:
+
+[permissions.${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}]
+extends = ":read-only"
+
+and add this entry to your existing allowlist in requirements.toml:
+
+[allowed_permission_profiles]
+${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID} = true
+${message}`
+  );
+}
+function subject(context) {
+  if (context === "scan-catalog") return "The scan";
+  return context === "helper" ? "Read-only Codex helper" : "Deep Scan";
+}
+function isAbortError(error) {
+  return error instanceof Error && error.name === "AbortError";
+}
+function abortError(reason, context) {
+  if (reason instanceof Error) return reason;
+  return new DOMException(
+    context === "scan-catalog" ? "Scan model catalog read aborted." : context === "parent-config" ? "Deep Scan parent configuration read aborted." : "Deep Scan worker permission profile preflight aborted.",
+    "AbortError"
+  );
+}
+export {
+  DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID,
+  deepScanPermissionProfileFallbackError,
+  preflightDeepScanWorkerPermissionProfile,
+  prepareCliDeepScanSession,
+  readDeepScanParentTurn,
+  readDeepScanRuntimeConfig,
+  readDeepScanRuntimeConfigWithOrigins,
+  withPreflightClient,
+  workerTurnWasRefused
+};
