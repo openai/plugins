@@ -1,0 +1,53 @@
+{
+  "name": "defense-factory",
+  "version": "0.1.95",
+  "description": "Use Daybreak in Codex chat to review your security policy, scan your checkout, and fix findings.",
+  "author": {
+    "name": "OpenAI"
+  },
+  "homepage": "https://developers.openai.com/codex/security",
+  "repository": "https://github.com/openai/codex-security",
+  "license": "Apache-2.0",
+  "keywords": [
+    "Daybreak",
+    "Daybreak Defense Factory",
+    "security",
+    "code-review",
+    "diff-review",
+    "appsec",
+    "threat-modeling"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "codexSecurity": {
+    "directDeepScanEngine": 1,
+    "hostedScopeInventory": 1,
+    "scopedInventoryReceipt": 1,
+    "standardScanHandoff": 1,
+    "workerProviderSnapshot": 4
+  },
+  "interface": {
+    "displayName": "Daybreak",
+    "shortDescription": "Local security skills for Codex chat",
+    "longDescription": "Use Daybreak in Codex chat to review your security policy, scan your checkout, and fix findings.",
+    "developerName": "OpenAI",
+    "category": "Security",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://openai.com/",
+    "privacyPolicyURL": "https://openai.com/policies/row-privacy-policy/",
+    "termsOfServiceURL": "https://openai.com/policies/row-terms-of-use/",
+    "defaultPrompt": [
+      "Use $defense-factory:define-security-policy to review this repository's SECURITY.md.",
+      "Use $defense-factory:security-scan to scan this repository."
+    ],
+    "brandColor": "#111111",
+    "composerIcon": "./assets/defense-factory-composer.svg",
+    "logo": "./assets/defense-factory.svg",
+    "logoDark": "./assets/defense-factory-dark.svg",
+    "screenshots": []
+  }
+}

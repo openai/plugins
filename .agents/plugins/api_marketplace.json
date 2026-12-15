@@ -728,6 +728,21 @@
       "interface": {
         "displayName": "Evidence Review"
       }
+    },
+    {
+      "name": "defense-factory",
+      "source": {
+        "source": "local",
+        "path": "./plugins/defense-factory"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Security"
     }
   ]
 }
