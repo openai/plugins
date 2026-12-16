@@ -208,7 +208,7 @@ export function parseYamlDocument(yamlText) {
 }
 
 export function extractFrontmatter(markdown) {
-  const normalized = markdown.replace(/\r\n/g, "\n");
+  const normalized = markdown.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
   const lines = normalized.split("\n");
   if (lines[0] !== "---") {
     return {
