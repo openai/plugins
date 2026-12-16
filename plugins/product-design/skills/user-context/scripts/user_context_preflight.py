@@ -83,7 +83,8 @@ def summarize_user_context(markdown: str) -> dict[str, Any]:
             entries.append(current_entry)
             current_entry = None
 
-    for raw_line in markdown.splitlines():
+    visible_markdown = re.sub(r"<!--.*?(?:-->|\Z)", "", markdown, flags=re.DOTALL)
+    for raw_line in visible_markdown.splitlines():
         line = raw_line.strip()
         if not line or line.startswith(("<!--", "-->")):
             continue
