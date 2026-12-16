@@ -23,9 +23,9 @@ function parseArgs(argv) {
     const arg = argv[index];
     if (!arg.startsWith("--")) continue;
     const raw = arg.slice(2);
-    const [key, inlineValue] = raw.split("=", 2);
-    if (inlineValue !== undefined) {
-      args[key] = inlineValue;
+    const separator = raw.indexOf("=");
+    if (separator !== -1) {
+      args[raw.slice(0, separator)] = raw.slice(separator + 1);
       continue;
     }
     const next = argv[index + 1];
