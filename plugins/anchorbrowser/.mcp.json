@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "anchor": {
+      "type": "http",
+      "url": "https://api.anchorbrowser.io/v1/mcp/directory",
+      "oauth_resource": "https://api.anchorbrowser.io/v1/mcp"
+    }
+  }
+}

@@ -794,6 +794,18 @@
       "category": "Creativity"
     },
     {
+      "name": "anchorbrowser",
+      "source": {
+        "source": "local",
+        "path": "./plugins/anchorbrowser"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
       "name": "crowdstrike-falcon-foundry",
       "source": {
         "source": "url",
