@@ -21,9 +21,14 @@ function parseArgs(argv) {
   const args = {};
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (!arg.startsWith("--")) continue;
+    if (!arg.startsWith("--")) throw new Error(`Unexpected argument: ${arg}`);
     const raw = arg.slice(2);
+    const option = raw.split("=", 1)[0];
+    if (!["root", "dest", "mode", "template"].includes(option)) {
+      throw new Error(`Unknown option: --${option}`);
+    }
     const [key, inlineValue] = raw.split("=", 2);
+    if (inlineValue === "") throw new Error(`Missing value for --${option}`);
     if (inlineValue !== undefined) {
       args[key] = inlineValue;
       continue;
@@ -33,7 +38,7 @@ function parseArgs(argv) {
       args[key] = next;
       index += 1;
     } else {
-      args[key] = true;
+      throw new Error(`Missing value for --${option}`);
     }
   }
   return args;
