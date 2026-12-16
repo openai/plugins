@@ -75,7 +75,7 @@ export async function readText(targetPath) {
 }
 
 export async function readJson(targetPath) {
-  return JSON.parse(await readText(targetPath));
+  return JSON.parse((await readText(targetPath)).replace(/^\uFEFF/, ""));
 }
 
 export async function writeText(targetPath, content) {
