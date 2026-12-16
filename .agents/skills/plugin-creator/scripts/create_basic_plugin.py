@@ -207,6 +207,7 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help=(
             "Create or update <home>/.agents/plugins/marketplace.json by default. "
+            "Preserves an existing plugin manifest. "
             "Marketplace entries always point to ./plugins/<plugin-name> relative to the "
             "marketplace root."
         ),
@@ -252,7 +253,9 @@ def main() -> None:
     plugin_root.mkdir(parents=True, exist_ok=True)
 
     plugin_json_path = plugin_root / ".codex-plugin" / "plugin.json"
-    write_json(plugin_json_path, build_plugin_json(plugin_name), args.force)
+    registering_existing_plugin = args.with_marketplace and plugin_json_path.is_file()
+    if not registering_existing_plugin:
+        write_json(plugin_json_path, build_plugin_json(plugin_name), args.force)
 
     optional_directories = {
         "skills": args.with_skills,
@@ -291,7 +294,10 @@ def main() -> None:
             args.force,
         )
 
-    print(f"Created plugin scaffold: {plugin_root}")
+    if registering_existing_plugin:
+        print(f"Registered existing plugin: {plugin_root}")
+    else:
+        print(f"Created plugin scaffold: {plugin_root}")
     print(f"plugin manifest: {plugin_json_path}")
     if args.with_marketplace:
         print(f"marketplace manifest: {marketplace_path}")
