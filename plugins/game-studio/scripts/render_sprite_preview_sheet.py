@@ -19,17 +19,13 @@ except ImportError as exc:  # pragma: no cover
 NUMBER_RE = re.compile(r"(\d+)")
 
 
-def natural_key(path: Path) -> list[int | str]:
-    parts: list[int | str] = []
-    for chunk in NUMBER_RE.split(path.stem):
-        if not chunk:
-            continue
-        if chunk.isdigit():
-            parts.append(int(chunk))
-        else:
-            parts.append(chunk)
-    parts.append(path.suffix)
-    return parts
+def natural_key(path: Path) -> tuple[list[tuple[int, int | str]], str, str]:
+    parts = [
+        (0, int(chunk)) if chunk.isdigit() else (1, chunk)
+        for chunk in NUMBER_RE.split(path.stem)
+        if chunk
+    ]
+    return parts, path.suffix, path.name
 
 
 def parse_args() -> argparse.Namespace:
