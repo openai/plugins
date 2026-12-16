@@ -725,6 +725,23 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "agentmemory",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/rohitg00/agentmemory.git",
+        "path": "plugin",
+        "sha": "e53580d9f1e3d3fbe645e73c4e92a8fd0a3e4151"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "Agent Memory"
+      }
     }
   ]
 }
