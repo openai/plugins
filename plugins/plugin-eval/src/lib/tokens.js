@@ -1,5 +1,5 @@
 export function estimateTokenCount(text) {
-  if (!text) {
+  if (typeof text !== "string" || !text) {
     return 0;
   }
   return Math.ceil(text.length / 4);
