@@ -70,7 +70,12 @@ def main() -> None:
         raise SystemExit("--gap cannot be negative.")
 
     frame_dir = Path(args.frames_dir)
-    frames = sorted(frame_dir.glob("*.png"), key=natural_key)
+    out_path = Path(args.out)
+    resolved_output = out_path.resolve()
+    frames = sorted(
+        (frame for frame in frame_dir.glob("*.png") if frame.resolve() != resolved_output),
+        key=natural_key,
+    )
     if not frames:
         raise SystemExit("No PNG frames were found in --frames-dir.")
 
@@ -90,7 +95,6 @@ def main() -> None:
         top = row * (frame_height + args.gap) + (frame_height - image.height) // 2
         sheet.alpha_composite(image, (left, top))
 
-    out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path)
 
