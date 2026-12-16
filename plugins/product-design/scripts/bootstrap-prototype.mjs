@@ -117,6 +117,14 @@ function setPackageName(root) {
   if (!pkg) return;
   pkg.name = slugify(path.basename(root));
   writePackage(root, pkg);
+
+  const lockPath = path.join(root, "package-lock.json");
+  if (existsSync(lockPath)) {
+    const lock = JSON.parse(readText(lockPath));
+    lock.name = pkg.name;
+    if (lock.packages?.[""]) lock.packages[""].name = pkg.name;
+    writeText(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
+  }
 }
 
 function setNpmDefaults(root) {
