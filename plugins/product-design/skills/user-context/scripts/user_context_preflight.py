@@ -178,7 +178,13 @@ def main() -> int:
         )
         return 0
 
-    markdown = context_path.read_text(encoding="utf-8")
+    try:
+        markdown = context_path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        payload = missing_payload(state_dir, context_path)
+        payload["user_context"].update(exists=True, status="invalid_encoding")
+        print(json.dumps(payload, indent=2))
+        return 0
     summary = summarize_user_context(markdown)
     print(
         json.dumps(
