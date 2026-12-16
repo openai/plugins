@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { createArtifact, createCheck, createMetric } from "../core/schema.js";
-import { pathExists, readJson, readText, relativePath } from "../lib/files.js";
+import { readJson, readText, relativePath } from "../lib/files.js";
 
 async function findCoverageFiles(rootPath) {
   const results = [];
@@ -62,8 +62,12 @@ async function parseCoverageXml(filePath) {
 
 async function parseCoverageJson(filePath) {
   const payload = await readJson(filePath);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
   if (payload.total?.lines?.pct != null) {
-    return Number(payload.total.lines.pct);
+    const value = payload.total.lines.pct;
+    return typeof value === "number" || (typeof value === "string" && value.trim())
+      ? Number(value)
+      : null;
   }
 
   const fileEntries = Object.values(payload).filter((value) => value && typeof value === "object" && value.s);
@@ -128,14 +132,34 @@ export async function analyzeCoverageArtifacts(rootPath) {
   }
 
   const fileSummaries = [];
+  const unreadableFiles = [];
   for (const filePath of coverageFiles) {
-    const coverage = await parseCoverageFile(filePath);
-    if (coverage != null) {
-      fileSummaries.push({
-        path: relativePath(rootPath, filePath),
-        coverage,
-      });
+    const displayPath = relativePath(rootPath, filePath);
+    let coverage;
+    try {
+      coverage = await parseCoverageFile(filePath);
+    } catch (error) {
+      if (!(error instanceof SyntaxError) && typeof error?.code !== "string") throw error;
     }
+    if (Number.isFinite(coverage) && coverage >= 0 && coverage <= 100) {
+      fileSummaries.push({ path: displayPath, coverage });
+    } else {
+      unreadableFiles.push(displayPath);
+    }
+  }
+
+  if (unreadableFiles.length > 0) {
+    checks.push(
+      createCheck({
+        id: "coverage-artifacts-unreadable",
+        category: "coverage",
+        severity: "info",
+        status: "info",
+        message: "Some coverage artifacts had no usable coverage percentage.",
+        evidence: unreadableFiles,
+        remediation: ["Regenerate the coverage artifacts for these files."],
+      }),
+    );
   }
 
   if (fileSummaries.length > 0) {
