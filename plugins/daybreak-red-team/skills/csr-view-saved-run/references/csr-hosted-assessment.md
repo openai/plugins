@@ -755,7 +755,7 @@ Follow this order:
 3. **Prepare the session and install its selected relay.** When available, call
    `red_prepare_relay` and pass its private session file unchanged to
    `red_bundle_relay`, including any approved `target_cidrs`. The bundler
-   obtains the service-selected executable and verifies its pinned checksum.
+   verifies the relay executable against the checksum for the release it uses.
 4. **Connect and verify.** For a Codex-run relay, use a command environment
    with network access to the Daybreak WebSocket listener and approved target
    from the first launch. If needed, request network-only access for those
@@ -769,7 +769,7 @@ Follow this order:
 Do not run the standalone relay installer, call `installRelay({})`, or probe a
 default stable or candidate release endpoint as a hosted readiness gate. Those
 lookups have no assessment selection; their success or failure does not establish
-whether the relay pinned by Red is available. A failure from that standalone
+whether the assessment's relay is available. A failure from that standalone
 lookup does not by itself block starting an otherwise ready, approved draft.
 
 Use observed relay diagnostics and successful target traffic from the
@@ -917,12 +917,11 @@ around a login or renewal limitation.
    this creates a portable bundle without implying SSH or execution. For an
    actual SSH destination, pass both its SSH host and `remote_platform`. Never
    use the local hostname as a substitute for a missing SSH destination. The
-   tool requires the relay Red selected for that platform: the session's
-   `relay[platform].release_url` and `sha256`. Let the bundler preserve that URL's
-   path and query unchanged and verify the pinned checksum. Do not reconstruct
-   the URL or choose a stable/candidate channel from the backend environment.
-   If the release moved and no verified copy is cached, report that the pinned
-   relay is unavailable; a failed pinned lookup never permits a channel fallback.
+   bundler uses the session's `relay[platform].release_url` and `sha256`.
+   It prefers a verified cached copy. With ChatGPT sign-in, the same URL can
+   serve a newer relay. The bundler verifies it against the current release
+   checksum. Project-key downloads use the session checksum. Do not reconstruct
+   the URL or switch channels, even if a lookup fails.
    If Red supplies no selection, stop and resolve the missing service metadata;
    the installer never guesses a default release URL. If the user explicitly
    chooses a compatible relay, pass its absolute local path as `relay_binary_path`,
