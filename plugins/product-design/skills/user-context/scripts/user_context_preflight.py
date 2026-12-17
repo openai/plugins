@@ -178,7 +178,7 @@ def main() -> int:
         )
         return 0
 
-    markdown = context_path.read_text(encoding="utf-8")
+    markdown = context_path.read_text(encoding="utf-8").removeprefix("\ufeff")
     summary = summarize_user_context(markdown)
     print(
         json.dumps(
