@@ -257,7 +257,8 @@ function unwrapToolResult(raw) {
 function isUnsupportedIncludeBase64Error(value) {
   let text;
   try {
-    text = JSON.stringify(value);
+    // Standard Error names and messages are non-enumerable. Keep structured tool errors too.
+    text = JSON.stringify([value?.name, value?.message, value]);
   } catch {
     text = String(value);
   }
