@@ -37,16 +37,20 @@ python3 .agents/skills/plugin-creator/scripts/create_basic_plugin.py my-plugin \
   --with-marketplace
 ```
 
-4. Generate/adjust optional companion folders as needed:
+4. To scaffold a new repo plugin with optional components, run this command from the repo root:
 
 ```bash
 python3 .agents/skills/plugin-creator/scripts/create_basic_plugin.py my-plugin \
-  --path <parent-plugin-directory> \
-  --marketplace-path <marketplace-json-path> \
+  --path ./plugins \
+  --marketplace-path ./.agents/plugins/marketplace.json \
   --with-skills --with-hooks --with-scripts --with-assets --with-mcp --with-apps --with-marketplace
 ```
 
-`<parent-plugin-directory>` is the directory where the plugin folder `<plugin-name>` will be created (for example `~/code/plugins`).
+With `--with-marketplace`, set `--path` to the selected marketplace root's `plugins/`
+directory. The generated entry always uses `./plugins/<plugin-name>` relative to that
+root. For a personal marketplace, omit both path options to use the matching home
+directory defaults. For a standalone scaffold, omit `--with-marketplace` and use
+`--path` to choose any parent directory.
 
 ## What this skill creates
 
