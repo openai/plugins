@@ -303,6 +303,33 @@ test("retries older fetch workers and consumes legacy b64_string during rollout"
   assert.ok(fixture.calls.some((call) => call.cmd?.includes("slides-stdin-receiver.pl")));
 });
 
+test("retries without include_base64 when an older fetch worker throws an Error", async (t) => {
+  const fixture = await createFixture(t, {
+    raw: ({ args, source, reference }) => {
+      if (args.include_base64 === false) throw new Error("Unknown argument: include_base64");
+      return { structuredContent: { file_uri: reference, workspace_path: source } };
+    },
+  });
+
+  const result = await fixture.render();
+  const fetches = fixture.calls.filter((call) => call.kind === "fetch");
+  assert.equal(fetches.length, 2);
+  const { include_base64, ...legacyArgs } = fetches[0].args;
+  assert.equal(include_base64, false);
+  assert.deepEqual(fetches[1].args, legacyArgs);
+  assert.equal(result.pdf.sha256, pdfSha256);
+});
+
+test("propagates unrelated fetch errors without retrying", async (t) => {
+  const error = new Error("Permission denied");
+  const fixture = await createFixture(t, {
+    raw: () => { throw error; },
+  });
+
+  await assert.rejects(fixture.render(), (caught) => caught === error);
+  assert.equal(fixture.calls.filter((call) => call.kind === "fetch").length, 1);
+});
+
 test("ignores null file reference placeholders in legacy exports", async (t) => {
   const fixture = await createFixture(t, {
     includeLegacyReceiver: true,
