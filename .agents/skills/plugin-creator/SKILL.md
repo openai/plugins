@@ -55,9 +55,10 @@ python3 .agents/skills/plugin-creator/scripts/create_basic_plugin.py my-plugin \
 - If the current Git repo already has `.agents/plugins/marketplace.json` and the user has not said
   personal vs team, ask which marketplace to update before generating a marketplace entry.
 - Creates plugin root at `/<parent-plugin-directory>/<plugin-name>/`.
-- Always creates `/<parent-plugin-directory>/<plugin-name>/.codex-plugin/plugin.json`.
+- Creates the manifest at `/<parent-plugin-directory>/<plugin-name>/.codex-plugin/plugin.json`.
 - Fills the manifest with the full schema shape, placeholder values, and the complete `interface` section.
 - Creates or updates the selected marketplace when `--with-marketplace` is set.
+  - Registration preserves an existing `plugin.json`, including when `--force` replaces a marketplace entry.
   - If the marketplace file does not exist yet, seed top-level `name` plus `interface.displayName` placeholders before adding the first plugin entry.
 - `<plugin-name>` is normalized using skill-creator naming rules:
   - `My Plugin` → `my-plugin`
