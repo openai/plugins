@@ -38,8 +38,9 @@ A local plugin cannot retrieve customer-host logs through a CSR MCP endpoint.
 
 ## Assessment archive and standalone run
 
-For hosted runs use fresh status and an available `red_download_result` receipt.
-The latter downloads stopped-run gzip results to a new owner-private path and
+Check fresh hosted status. Fleet (`assessment.compute: hosted_fleet`, formerly `hosted_swarm`) has no
+archive. For native runs, use an available `red_download_result` receipt.
+This tool downloads stopped-run gzip results to a new owner-private path and
 checks compressed and uncompressed sizes/digests against authenticated service
 metadata. A locally computed SHA-256 without that metadata is only a local hash.
 Do not change accounts/backends to bypass an access denial.

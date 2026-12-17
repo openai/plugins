@@ -3,6 +3,8 @@
 
 Codex Security Red campaigns are configured with YAML. The configuration tells Codex Security Red what to test, which requests are authorized, which identities it may use, and when the campaign must stop.
 
+Version 6 groups settings by capability. The version 5 format below remains supported.
+
 ## Sample configuration
 
 Version 5 also accepts an optional flat `campaign.grants` list alongside the
@@ -158,6 +160,22 @@ Scope selectors reject queries, fragments, backslashes, percent escapes, dot
 segments, and duplicate separators. `seed_paths: [/file/]` only selects an
 exploration starting point and needs separate HTTP authorization. Do not trim
 an exact path's slash or replace it with a prefix to work around validation.
+
+**Hosted Fleet path matching.** Set
+`campaign.standing_authorization.target_http.path_matching` in v5 or
+`capabilities.http.path_matching` in v6.
+Both modes exclude the query during comparison and preserve the original
+request URI on dispatch.
+
+- `lexical` (default) preserves dot segments, repeated separators and escaped
+  separators. It decodes unreserved characters and uppercases remaining escape
+  digits. A `/public` prefix allows `/public/../admin` and excludes `/public%2Fadmin`.
+- `normalized` decodes percent escapes once, collapses repeated slashes and
+  resolves dot segments. The same prefix excludes `/public/../admin` and allows
+  `/public%2Fadmin`.
+
+Applications and proxies may route these paths differently. Confirm that the
+owner permits the probes. Omit the field for standalone campaigns.
 
 A matching prefix rule covers endpoints discovered during the assessment; they
 do not need to be individually listed or have a known input schema first. For
@@ -465,10 +483,12 @@ limitations; they do not become uncertain effects or automatic scope expansions.
 
 ### 6. Set model and resource budgets
 
-For a hosted CSR submission, an authorized CSR operator can add `compute: hosted_swarm`
-under `campaign` to select the swarm prototype. Omit the field to use the default
-runtime. The plugin sends the exact YAML file. CSR checks operator access at submission
-and start, and removes `compute` from the copy it gives the native Lida worker.
+For a hosted CSR submission, an authorized CSR operator can select Fleet with
+`campaign.compute: hosted_fleet`. Existing campaigns can keep the legacy spelling
+`hosted_swarm`. For the default runtime, omit `campaign.compute` or set it to
+`local_orchestration`. The plugin sends the exact approved YAML. CSR checks operator
+access for Fleet at submission and start, and removes `compute` from the copy it
+gives the native Lida worker.
 
 ```yaml
 model: gpt-6-cyber
@@ -669,6 +689,18 @@ It does not disable HTTP request retention. The former Guardian review-recording
 flag is no longer supported.
 
 ### Target WebSockets
+
+WebSocket authorization can use CEL grants in place of the selector lists.
+Place these grants under `campaign.standing_authorization.target_websocket.grants`.
+Each grant uses kind `websocket.operation` and the host-built `websocket` facts documented in the [generated reference](../skills/csr-prepare-campaign/references/cel/websocket.operation.md).
+Do not combine `grants` with `allow` or `deny` selectors.
+An empty grant list denies every operation.
+The host still requires an approved origin, an enabled capability and an open allow before sending.
+CEL query facts contain exact literal pairs, so duplicate keys and encoded routing aliases are rejected before evaluation.
+The HTTP and connector permission fingerprint remains stable for existing saved runs and connector bindings.
+The full authoring contract additionally fingerprints the WebSocket environment.
+Target relays continue transporting connections authorized by the host and do not evaluate WebSocket grants.
+
 
 Target WebSockets are off when `target_websocket` is absent or `enabled: false`.
 The gate is independent of HTTP grants, dashboard sockets and the relay carrier.

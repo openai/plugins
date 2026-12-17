@@ -3,7 +3,7 @@
 
 Covers the whole request, including every header contribution. request.path excludes the query and fragment: /accounts?page=1 and /accounts?page=2 have the same path. HTTP query values are not available for matching. Use all() to constrain all contributions; exists() only establishes that one is present. There are no header values or secret bytes in CEL. The approved origin set, material rules, artifact guards, leases, budgets, and durable dispatch checks still apply. Use the same canonical origin in the HTTP and relay grants, including the effective port (for example, :443 for HTTPS).
 
-Contract: `lida.permissions/1`, digest `67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568`.
+Contract: `lida.permissions/1`, digest `e1da1b19367e0a9ccdafda0b5465d980640c0b48dccc5c08daa437705c38ca7c`.
 
 Names in this example are placeholders for approved scope and existing bindings.
 

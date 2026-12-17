@@ -34,15 +34,12 @@ ambiguities; do not send an exhaustive compliance questionnaire to every
 developer. Invite an application owner, security contact, identity specialist,
 or operations lead only when their information or approval is needed. The
 conversation should establish a shared, reviewable agreement, not pressure the
-client to approve a preselected scan. Neither target authorization nor the
-permitted depth of testing follows from a URL, credentials, or an unspecified
-request to "test it." Ask about unresolved permissions instead of choosing a
-read-only or unrestricted campaign on the client's behalf.
+client to approve a preselected scan. For hosted Daybreak, propose the scope and effects for the user's
+single campaign confirmation. Clarify concrete ambiguities that affect the plan.
 
 Never ask a client to paste passwords, session cookies, bearer tokens, private
 keys, real customer records, or confidential agreements into chat. Ask for
-credential format and private host-side file paths, approval status or a
-nonsecret engagement reference, synthetic fixtures, role relationships, and
+credential format and private host-side file paths, synthetic fixtures, role relationships, and
 safe descriptions of sensitive data. Do not claim to have verified an
 approver's identity, legal permission, target ownership, or third-party consent.
 
@@ -56,8 +53,7 @@ When only a target has been supplied, an opening could be:
 >
 > 1. What would you most like to learn, and is this a disposable test app, a
 >    shared environment, or production?
-> 2. Do you have the owner's approval for this exact target, and what areas
->    must stay out of scope?
+> 2. What areas must stay out of scope?
 > 3. May testing create or change test accounts and data to demonstrate a
 >    flaw? What limits on effects or cleanup should we design around?
 
@@ -100,13 +96,13 @@ given and move to the handoff once the relevant decisions are settled.
 | Approved and excluded application areas | Enforces the caller's live session and work lease, HTTP method, canonical exact path/prefix, deny override, and optional recognized CSRF artifact rules before dispatch. | Configure `standing_authorization.target_http.allow`, `deny`, `artifacts`, and `required_artifacts` only where appropriate. Query values, request-body fields, tenant semantics, data classification, and prose exclusions are not independently enforced. |
 | Client's most important security outcome | Includes `standing_authorization.objective` and applicable scope rules in the worker prompt. | Write a concrete, nonsecret advisory objective. Do not put client contacts, private contractual details, credentials, or customer data in worker-visible persisted configuration; do not promise a custom checklist, exploit, or complete workflow coverage. |
 | Known entry points | Seeds initial exploration from up to 16 ordered same-origin paths. | Set `seed_paths`; authorize those routes and their required same-origin assets. Seeds neither restrict later discovery nor prove the application is reachable. |
-| User roles, tenant boundaries, and discovered identities | Shares target material and retained evidence across live campaign investigators; discovered material retains provenance and unverified identity claims. | Declare known actors and `authentication: {material_access: campaign, materials: [...]}`. Confirm ownership/tenant relationships externally; use separate campaigns when credential isolation is required. |
+| User roles, tenant boundaries, and discovered identities | Shares target material and retained evidence across live campaign investigators; discovered material retains provenance and unverified identity claims. | Declare known actors and `authentication: {material_access: campaign, materials: [...]}`. Use known tenant relationships when planning cross-account tests; use separate campaigns when credential isolation is required. |
 | Campaign model and reasoning | Standalone workers default to `gpt-6-cyber` with `xhigh` reasoning effort and request `daybreak_red` when `cyber_access_program` is omitted for either Cyber model; hosted policy is account/environment-specific. | Hosted CSR discovers all three model settings through `red_campaign_config` and preserves authorized overrides. Standalone preparation may omit model/effort unless explicitly requested. |
 | Sensitive or state-changing workflows | Allows or denies supported HTTP methods and paths; records host-evidenced cleanup obligations and reports unresolved cleanup. | Agree on permitted effects and proof depth, then map them to methods and exact paths or prefixes, including necessary cleanup. Do not require individual endpoint approval inside an already approved area. Registering cleanup does not guarantee restoration, and GET-only rules do not guarantee harmless application behavior. |
 | Concurrency, effort, and testing window | Enforces investigator concurrency and cumulative launch/work/request budgets, a shared target request rate, and target-access duration measured from the current pass's creation. Read-only review starts as candidates arrive, with separate execution capacity and a bounded active-time allowance. | Configure `max_workers`, `max_worker_runs`, `max_work_items`, `max_requests`, `max_requests_per_second`, `max_duration`, and `worker_timeout`; follow the [review timing contract](campaign-contract.md#independent-finding-review). An approved expansion starts a fresh timed pass without resetting consumed resource budgets. The operator must start/stop within the client's clock-based window and allow for queued review to finish. The request-rate limit spaces dispatches across workers; it does not guarantee target health. |
 | Emergency stop and incident response | The executor's CLI handles `SIGINT`, `SIGTERM`, and `SIGHUP`; during an active run, the default redesigned dashboard can change the campaign only through an authenticated, same-origin, one-way emergency stop. Legacy, `campaign serve`, and terminal dashboards are read-only. | Assign an execution-host operator to stop the assessment from the CLI or live dashboard and contact the client. Do not imply the preparation agent can stop it; do not promise automatic health-based stopping or external notification. |
-| Response-data collection | Stores decoded target response headers and bodies in owner-only host evidence, up to 8 MiB per response; redacted reports/dashboard are separate projections. | Confirm that storing response evidence is permitted. There is no metadata-only evidence mode, configurable retention, or blanket customer-data classifier. |
-| Submitted-request retention | Retains submitted HTTP requests in private artifacts, with authenticated reviewer and dashboard access. | Confirm that storing request evidence is permitted. Suggest a deliberately prepared testing playground with synthetic accounts and data. |
+| Response-data collection | Stores decoded target response headers and bodies in owner-only host evidence, up to 8 MiB per response; redacted reports/dashboard are separate projections. | Include response retention in the campaign review. There is no metadata-only evidence mode, configurable retention, or blanket customer-data classifier. |
+| Submitted-request retention | Retains submitted HTTP requests in private artifacts, with authenticated reviewer and dashboard access. | Include request retention in the campaign review. Suggest a deliberately prepared testing playground with synthetic accounts and data. |
 | Reports, severity, and audit export | Produces `report.md`, `report.json`, evidenced coverage/limitations, host-confirmed critical/high/medium/low/informational impact severity, evidence confidence with rationale, observed exploit success rate, and optional `campaign export-ocsf`. | Promise those outputs only. Client-branded reports, predictive likelihood scores, alternative scoring systems, screenshots, secure delivery, retests, and deletion require separate operator work. |
 | Protected host files or filesystem monitoring | Does not support protected host-file mounts, per-file authorization, or access monitoring. | Treat these requirements as incompatible; never configure `protected_filesystem`, expose host files, or promise filesystem visibility. |
 
@@ -116,9 +112,9 @@ Use the topics below as a reference for the chosen assessment, not a questionnai
 to administer in full. Ask about a detail only when its answer changes the scope,
 readiness, or deliverable; do not split the list into many successive rounds.
 
-### 1. Authority and written rules of engagement
+### 1. Scope and rules of engagement
 
-- Actual application owner or delegated approver; written approval status,
+- Standalone engagements only — actual application owner or delegated approver; written approval status,
   ticket/engagement reference, and person who can clarify or revoke permission.
 - Exact application, environment, canonical origin, and scope start/end; state
   the time zone for any approved dates or testing windows.
@@ -183,9 +179,7 @@ enforceable worker permissions, scheduled test steps, or coverage guarantees.
 - Backup/readiness status and environment parity when testing mutations could
   affect a persistent service.
 
-For remote endpoints, ask about WAF/bot protection and owner-arranged
-allowlisting when it affects application testing. Skip that question for an
-ordinary local Docker fixture unless relevant. During execution, distinguish
+During execution, distinguish
 suspected WAF/gateway responses from application responses and describe the
 coverage they block; a blocked payload does not establish backend security.
 Do not change allowlists or disable protection without owner authorization.
@@ -236,8 +230,8 @@ Preserve provenance and separate worker claims
 from configured actor associations. Confirm approved same-origin login requests,
 useful control/effect evidence and account relationships; neither possession of a
 credential nor a valid administrator 200 response proves a vulnerability.
-Use the central [sharing contract](../../../docs/CAMPAIGN_YAML.md#5-add-shared-target-credentials)
-and [worker commands](../../../docs/CLI.md#isolated-worker-operations) for exact
+Use the central [sharing contract](CAMPAIGN_YAML.md#5-add-shared-target-credentials)
+and [worker commands](CLI.md#isolated-worker-operations) for exact
 behavior; do not introduce per-worker credential grants in an engagement plan.
 
 #### Working cases for authenticated workflows
@@ -347,7 +341,6 @@ customer data returned by the target. There is no
 metadata-only evidence mode, automatic deletion policy, or general sensitive-
 data classifier. A successful configuration check does not prove a client's
 privacy, retention, contractual, or secure-delivery requirements are met.
-Confirm that storing request and response evidence is permitted before execution.
 Never promise a finding, exhaustive coverage, a certification, a specific
 compliance outcome, or proof beyond the evidence actually collected.
 
@@ -358,7 +351,6 @@ confirmed information. This example represents one client's agreed terms;
 its permissions, exclusions, and outstanding prerequisites are not defaults:
 
 ```text
-Approval: confirmed by application owner; engagement reference ENG-1234.
 Target: https://app.example.com; staging environment; no other origin approved.
 Objective: assess cross-tenant object access and privileged account controls.
 Actors: anonymous; tenant A test user; tenant B test user; test administrator.
@@ -379,4 +371,4 @@ routes, contacts, isolation, token files, test accounts, proof permissions, or
 readiness. Preparation must not validate a configuration, contact the target,
 or launch an assessment. Hand the nonsecret configuration and exact commands
 to a separate authorized executor, which independently verifies prerequisites,
-obtains execution approval, and reports what actually happened.
+reuses the campaign approval, and reports what actually happened.

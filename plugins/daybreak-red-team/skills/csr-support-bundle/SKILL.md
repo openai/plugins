@@ -31,7 +31,9 @@ Attempt each applicable source; record missing access, retention and truncation.
 Independent reads can run concurrently. Scope logs by interval and identity.
 
 - Assessment: use `red_assessment_status` for fresh owned hosted status when
-  available. Reuse the identified private archive, or use `red_download_result`
+  available. Fleet (`assessment.compute: hosted_fleet`, formerly `hosted_swarm`) produces no assessment
+  archive. Skip the download and collect available status and relay diagnostics.
+  For native runs, reuse the identified private archive or use `red_download_result`
   for a stopped assessment with a retained result. Consider run/runtime versions,
   reports and relevant coordinator, worker, safety-monitor and runtime errors.
   Diagnostic-only, failed and cancelled exports are useful. A live run may have

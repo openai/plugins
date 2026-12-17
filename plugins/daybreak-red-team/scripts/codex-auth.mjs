@@ -46,8 +46,14 @@ export function viewerPrincipal(auth) {
   return [auth.accountId, claims.sub];
 }
 
+// Use the same credential-store executable for authentication and the viewer.
+// Desktop supplies its runtime separately from source-checkout overrides.
+export function codexExecutable(env = process.env) {
+  return env.CODEX_APP_RUNTIME_CLI_PATH || env.CODEX_CLI_PATH || env.CODEX_BIN || 'codex';
+}
+
 async function readCodexAuth({
-  codexPath = process.env.CODEX_CLI_PATH || process.env.CODEX_BIN || 'codex',
+  codexPath = codexExecutable(),
   expectedEnvironment,
   refreshToken = false,
   signal,

@@ -1,19 +1,27 @@
 ---
 name: csr-view-saved-run
-description: Open a downloaded or local completed Daybreak Red Team assessment in its authenticated read-only dashboard and manage the viewer process.
+description: Review a completed Fleet campaign in Daybreak Red Team or open a saved native assessment in its read-only dashboard and manage the viewer process.
 ---
 
 # View a saved assessment
 
 For a complete existing local run directory, call `red_open_saved_run` with
-its absolute `run_path`. The local tools work without a staging account.
-For an owned Red assessment with a retained result, use `red_open_result` when
-that tool is available. It opens a preparation view immediately, authenticates, and reuses the private
-result cache or downloads, verifies, and extracts the result. Use
+its absolute `run_path`. The saved run stays local. Nightly requires sign-in to download an uncached viewer.
+For a hosted assessment ID, check `red_assessment_status` first. If
+`assessment.compute` is `hosted_fleet` (or `hosted_swarm` on older versions), follow the
+[Fleet campaign view instructions](references/csr-hosted-assessment.md#choose-the-campaign-view-for-this-execution).
+Fleet results live in Daybreak Red Team. Skip native viewers and archive downloads.
+For Fleet discovery or finding review, follow
+[Find Fleet campaigns and read findings](references/csr-hosted-assessment.md#find-fleet-campaigns-and-read-findings).
+Never use those three Fleet tools for native or local saved runs.
+
+For an owned native Red assessment with a retained result, use `red_open_result` when
+that tool is available. It authenticates, opens a preparation view and reuses
+the private result cache or downloads, verifies, and extracts the result. Use
 `red_viewer_summary` with the returned viewer ID once preparation completes. Do not start an assessment to obtain a preview.
 
 The tool result opens the bundled read-only MCP App. Do not open a browser tab
-for saved results. The app reads bounded projections through MCP; its local
+for saved native results. The app reads bounded projections through MCP; its local
 viewer credentials stay in the MCP process. Keep `viewerId` for cleanup.
 Report success only after the app renders. If the host cannot render MCP Apps,
 explain that limitation rather than claiming it opened.

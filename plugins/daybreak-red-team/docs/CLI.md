@@ -1473,12 +1473,14 @@ the returned offset and length.
 up to 32768 decoded bytes. Select metadata with `--part metadata`. Continue at
 `offset + length`; offsets beyond EOF fail. An EOF page can contain zero bytes.
 
-Each live worker retains at most one authenticated body reader and one bounded
-metadata projection. Pages charge the actual delivered bytes after source
-authentication; they do not rescan and recharge the complete original receipt
-on every page. Receipt switches, session retirement/cancellation and protection
-changes close those readers. After a protection change, restart the affected
-part at offset zero; the host rebuilds from the original receipt.
+Finding reviewers can page through multiple response bodies together. The host
+authenticates each original receipt when opening it and verifies each page.
+It closes a reader at the end of the body or when the next inspection plan
+omits that body. Cancellation, retirement and protection changes close the
+worker's readers. After a protection change, restart the affected part at
+offset zero. Other workers keep a single active receipt.
+The host tracks bytes read across the campaign. These totals do not limit
+further reads. Stored receipts and sanitized copies still consume disk space.
 Protected metadata is rejected as a complete value before paging or encoding.
 `evidence-save --id ID --output /work/asset.js` retrieves existing bytes through
 these pages without issuing another target request.
@@ -1489,7 +1491,7 @@ one private sanitized view for the active reader and then pages it; its storage
 also counts against the campaign evidence budget. A retained upload can therefore
 leave insufficient space to create that view. Previews remain bounded and do not
 claim to contain the complete body; request pages retain access to the complete
-sanitized bytes when the existing storage and export budgets permit it.
+sanitized bytes when there is room to create the view.
 
 Independent review requires actual nonempty body bytes to have been delivered
 for each cited receipt. Metadata alone qualifies only when the original body is
@@ -1531,7 +1533,8 @@ Each step cites evidence or an execution that the reviewer inspected. The last s
 Reviewer-supplied steps appear alongside the original investigation. Earlier reviews without qualifying steps show their saved rationale and checks until re-reviewed.
 
 The article shows recorded requests and responses beside the steps they support.
-Use **Open HTTP response** beside an exchange to inspect the full retained capture.
+Use the expand icon (**Open HTTP response**) in the response header to inspect the full retained capture.
+Expand the source count beside a paragraph to inspect its recordings. When a reviewed severity includes a rationale, select **View rationale** under the severity badge.
 HTML stays inert. Saved campaigns can show complete, checkpoint-covered agent HTTP output
 whose body hash matches the verified attached receipt. This compatibility path
 preserves the original JSON string quotes and escapes; it supplies neither raw
@@ -1805,7 +1808,7 @@ empty messages are supported. Receive returns ordered, complete messages as base
 Continue using `next_after`; `has_more` describes that retained cut, not stream
 termination. A canceled receive does not stop background capture. Output-policy
 changes recheck full messages and bounded preceding context; binary bytes are never
-redacted in place. Authenticated reads and repeat deliveries spend export budgets.
+redacted in place. The host counts authenticated reads and repeat deliveries.
 
 A local `written` send proves no application acknowledgement. Inspect separate
 received evidence before claiming an application effect; never replay an uncertain

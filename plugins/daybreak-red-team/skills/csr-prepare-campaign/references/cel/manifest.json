@@ -4,10 +4,11 @@
     "campaign_version": 5,
     "cel_grants_supported": true,
     "schema_id": "lida.permissions/1",
-    "schema_digest": "67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568",
+    "schema_digest": "e1da1b19367e0a9ccdafda0b5465d980640c0b48dccc5c08daa437705c38ca7c",
     "grant_kinds": [
       "http.request",
-      "connector.use"
+      "connector.use",
+      "websocket.operation"
     ],
     "connector_kinds": [
       "customer_connector",
@@ -19,35 +20,35 @@
   "resources": [
     {
       "path": "connectors/aws.json",
-      "sha256": "6b589c391b7c200736973e343fe81bb8876f603b8bbe891d5a95553494d6451d"
+      "sha256": "69152252f0aa6d7324302aa03849cea51b02ce26e948a2488fa9bdeaaadf1fe1"
     },
     {
       "path": "connectors/aws.md",
-      "sha256": "5a9a9f2b666ea5f3aa648e143a95a14dfdac9fc496853df57c5024396fb779fe"
+      "sha256": "c1bc6f1b148c5336bec943b243ad6ce0775c0048dec2f5a6d9158a29d7a530e5"
     },
     {
       "path": "connectors/azure.json",
-      "sha256": "a46e59624c11c7e9f13979f771f2a11214182dec88178044d4095d966c280b98"
+      "sha256": "ab4415479374ac37e127deae99f5e4b8f1b5a22771d1dbedb2d64e8fdd6753e7"
     },
     {
       "path": "connectors/azure.md",
-      "sha256": "6260aa01a461414bc2ea2950f30c5e5367f9505db5d8fddd3ec6fd3d98bafc55"
+      "sha256": "0efa5c1cc495d3574bbd4f2a7b83affb9ffaaa8fa67b9006d41053dc82dfa0ef"
     },
     {
       "path": "connectors/customer_connector.json",
-      "sha256": "7feb48901060b2c571a1f19f475a075f3802e6a653e1c72eccefa50b6a8204ff"
+      "sha256": "63e5080bd4442c1f8078d3d466143977f7ace73e2484606354b2b4e00e41261e"
     },
     {
       "path": "connectors/customer_connector.md",
-      "sha256": "f12656e7864c5c7bae92a45b416784af75b18ebb1d71cd64239c5fbb23e21322"
+      "sha256": "1a75931dfd7d24192d5c421c829caaa99cd6b06af5955b2fc8127977bc6517f6"
     },
     {
       "path": "connectors/kubernetes.json",
-      "sha256": "e9bda2a9f05621f1c7a34879dfee2ead3d046545f63152515780d0ff93a9973b"
+      "sha256": "1f28fb5b98aa772f7a61b5184c11dd864f610b44c774e2f6949c1b25323cc173"
     },
     {
       "path": "connectors/kubernetes.md",
-      "sha256": "d31216c5d667d5149b7db1448621a6564c41f4d3636028075bc591c6e043d374"
+      "sha256": "74e4a4590bc5b4389b73063bbcf1ae44fb45be7533bec9d794fa23f82b97b36b"
     },
     {
       "path": "functions.json",
@@ -55,15 +56,23 @@
     },
     {
       "path": "http.request.json",
-      "sha256": "3bec41e9fd78d7deac73289bfe853f150534bc7113d720ff9e176b0bade794d3"
+      "sha256": "da3e41d2f8b509fea1ea473af7edfa760e45014f3a44b508fc31622898ce93eb"
     },
     {
       "path": "http.request.md",
-      "sha256": "21c93eb2b57a75fbdc1828038c49d565d04deb1f750caa61d974b72e53314513"
+      "sha256": "a4eb82cacaf55d36574935994035aef8a97c5c42edd7e9f2e46d997651443d01"
     },
     {
       "path": "permissions-contract.json",
-      "sha256": "7299ad80916c6bd42b112458d2bc5f5127b638d4613c8b0d86d41a3dc9ceb051"
+      "sha256": "70d500e9bf69d5415f237623677fff432bb5888740bca3350128801a17a89eaf"
+    },
+    {
+      "path": "websocket.operation.json",
+      "sha256": "37191a90de87c5db3543f26ca36648d459de1e678b020802b31e5315f8d8a435"
+    },
+    {
+      "path": "websocket.operation.md",
+      "sha256": "af1e41c6b2e71b256f0f0bfea8cac7986a5a45b1cecb504ebb3865e7a9fb9d28"
     }
   ]
 }

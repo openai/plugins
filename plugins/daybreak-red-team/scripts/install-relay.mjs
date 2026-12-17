@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Install the customer relay without a Linux assessment runtime or AppArmor.
 import { mkdtemp, rm } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { homedir, machine, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getChatGPTAuth, getHostedAuth } from './codex-auth.mjs';
@@ -50,11 +50,23 @@ export async function relayReleaseMetadata({ releaseUrl, codexPath } = {}, {
   });
 }
 
-export function relayPlatform(os = process.platform, arch = process.arch) {
+// An x64 Node process can run under emulation on ARM64 Windows. Match
+// the native architecture that will run the PowerShell handoff.
+function hostArchitecture() {
+  if (process.platform === 'win32' &&
+      (process.env.PROCESSOR_ARCHITEW6432?.toUpperCase() === 'ARM64' || /^(arm64|aarch64)$/i.test(machine()))) {
+    return 'arm64';
+  }
+  return process.arch;
+}
+
+export function relayPlatform(os = process.platform, arch = hostArchitecture()) {
   if (os === 'darwin' && arch === 'arm64') return 'darwin-arm64';
   if (os === 'linux' && arch === 'x64') return 'linux-amd64';
   if (os === 'linux' && arch === 'arm64') return 'linux-arm64';
-  throw new Error('The customer relay supports macOS/arm64, Linux/amd64, and Linux/arm64.');
+  if (os === 'win32' && arch === 'x64') return 'windows-amd64';
+  if (os === 'win32' && arch === 'arm64') return 'windows-arm64';
+  throw new Error('The customer relay supports macOS/arm64, Linux and Windows on amd64 or arm64.');
 }
 
 export async function installRelay(options = {}, {
@@ -69,7 +81,7 @@ export async function installRelay(options = {}, {
     : join(home(), '.cache', 'lida', 'relay'));
   const directory = join(cache, target, checksum);
   const canonical = await executableDirectory(directory, 'relay');
-  const path = join(canonical, 'lida-relay');
+  const path = join(canonical, target.startsWith('windows-') ? 'lida-relay.exe' : 'lida-relay');
   if (await verifiedCache(path, checksum, maxBytes, 'relay')) return { path, checksum, installed: false };
   // Project sessions advertise immutable assessment-scoped downloads. Do not
   // give the standalone release service or a blob redirect a Platform key.

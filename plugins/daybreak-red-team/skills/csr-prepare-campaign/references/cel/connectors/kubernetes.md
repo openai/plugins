@@ -3,7 +3,7 @@
 
 Native request method/path/query determine the facts. Canonical resource IDs are GROUP.VERSION.RESOURCE.VERB (core for the empty group); discovery and self_access_review have dedicated IDs. Requests use the existing context gateway; this is no new operation API. Unknown CRD scope is absent, never guessed. Selectors do not establish exclusion from a collection deny. Empty namespace can mean a cluster resource or all namespaces: check scope/all_namespaces. Empty subresource is the main resource. Native validation excludes secrets, watch, exec, proxy, and writes. Connector defaults still grant generic reads: select an explicit named deny-default policy with allow: [] to rely only on new CEL allows.
 
-Contract: `lida.permissions/1`, digest `67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568`.
+Contract: `lida.permissions/1`, digest `e1da1b19367e0a9ccdafda0b5465d980640c0b48dccc5c08daa437705c38ca7c`.
 
 Names in this example are placeholders for approved scope and existing bindings.
 

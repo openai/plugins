@@ -30,19 +30,28 @@ export function relayArchive({ session, relay, launch }) {
   return Buffer.concat(chunks);
 }
 
-const powershellQuote = value => `'${value.replaceAll("'", "''")}'`;
+// PowerShell also treats typographic single quotes as string delimiters.
+export const powershellQuote = value => `'${value.replace(/['\u2018-\u201b]/g, "$&$&")}'`;
 
-export function windowsRelayCommands(archivePath, destination, remoteHost) {
+// Build the command before quoting it for SSH so the relay host reads stdin.
+export function relayLaunchCommand(quotedPath, targetProxy) {
+  return `sh ${quotedPath}${targetProxy ? ' --prompt-target-proxy' : ''}`;
+}
+
+export function windowsRelayCommands(archivePath, destination, remoteHost, targetProxy = false) {
   // The caller bounds destination and remoteHost to shell-safe names. Use a
   // new private directory before copying any capability; even a public mode
   // on the transferred TAR cannot expose it through that Unix directory.
   const create = `umask 077; cd && mkdir -- ${destination}`;
-  const unpack = 'tar -xf handoff.tar && rm handoff.tar && sh ./payload/launch.sh';
-  const remote = remoteHost !== undefined;
-  if (!remote) return {
-    bundleArchivePath: archivePath,
-    bundleRunCommand: `umask 077; mkdir -- ${destination}-unpacked && tar -xf handoff.tar -C ${destination}-unpacked && rm handoff.tar && sh ./${destination}-unpacked/payload/launch.sh`,
-  };
+  if (remoteHost === undefined) {
+    const directory = `${destination}-unpacked`;
+    const command = relayLaunchCommand(`./${directory}/payload/launch.sh`, targetProxy);
+    return {
+      bundleArchivePath: archivePath,
+      bundleRunCommand: `umask 077; mkdir -- ${directory} && tar -xf handoff.tar -C ${directory} && rm handoff.tar && ${command}`,
+    };
+  }
+  const unpack = `tar -xf handoff.tar && rm handoff.tar && ${relayLaunchCommand('./payload/launch.sh', targetProxy)}`;
   return {
     bundleArchivePath: archivePath,
     copyCommand: `ssh -- ${powershellQuote(remoteHost)} ${powershellQuote(create)}; if ($LASTEXITCODE -ne 0) { throw 'Could not create a new private relay directory.' }; scp -- ${powershellQuote(archivePath)} ${powershellQuote(`${remoteHost}:${destination}/handoff.tar`)}`,

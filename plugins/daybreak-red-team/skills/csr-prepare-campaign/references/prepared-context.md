@@ -3,7 +3,7 @@
 Package reviewed application source under `code/`. When context is selected, add
 its documents, linked attachments and generated `INDEX.md` under `context/`. Existing source requirements remain unchanged; context cannot replace
 missing code. For the archive format and runtime behavior, see the
-[prepared-context contract](../../../docs/PREPARED_CONTEXT.md).
+[prepared-context contract](PREPARED_CONTEXT.md).
 
 ## Prepare the package
 

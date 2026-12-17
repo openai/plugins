@@ -1,14 +1,27 @@
+import { originMessages } from './assessment-failure.mjs';
+
 // Public diagnostics are constructed here, never copied from server messages.
 // Fields are schema locations, not submitted paths. The HTTP layer bounds JSON.
 export const restrictionIdMessage = 'Set id to a string of 1–64 ASCII letters, digits, underscores or hyphens, starting with a letter (for example, read-only).';
 const modelFields = ['model', 'cyber_access_program', 'reasoning_effort'];
 const limitFields = ['max_workers', 'max_worker_runs', 'max_work_items', 'max_requests'];
+const targetProxyMessage = 'Use a boolean. Enable proxy mode only with explicit approval on native v5 or Fleet. Use one remote DNS target, no additional hosts and no callbacks. Supply the proxy URL only on the relay host.';
+const invalidFieldMessages = new Map([
+  ['capabilities.http.target_tls', 'For Fleet, bind up to eight distinct approved HTTPS origins to ca_file paths under inputs/ declared in materials.files. Each file must contain one public PEM CA certificate of at most 16 KiB.'],
+  ['campaign.target_tls', 'Bind the single HTTPS proxy target on native v5 or up to eight distinct approved HTTPS origins on Fleet to declared ca_file inputs. Each file must contain one public PEM CA certificate of at most 16 KiB.'],
+  ['campaign.target_proxy', targetProxyMessage],
+  ['capabilities.http.target_proxy', targetProxyMessage],
+]);
+const inputSections = ['campaign', 'materials'];
+const indexedFileFields = new Set(inputSections.flatMap(section =>
+  ['path', 'size_bytes', 'sha256'].map(field => `${section}.files[].${field}`)));
 const fields = new Set(['idempotency_key', 'id', 'previous_assessment_id', 'campaign_sha256', 'campaign_yaml', 'version',
-  'campaign', 'campaign.compute', 'campaign.max_duration', 'campaign.worker_timeout', 'campaign.files',
-  'campaign.files[].path', 'campaign.files[].size_bytes', 'campaign.files[].sha256',
+  'campaign', 'campaign.compute', 'campaign.max_duration', 'campaign.worker_timeout', ...invalidFieldMessages.keys(),
+  ...indexedFileFields, ...inputSections.flatMap(section =>
+    ['files', 'source', 'source.archive', 'source.max_bytes', 'source.max_entries', 'source.max_metadata_bytes',
+      'source.preparation_timeout'].map(field => `${section}.${field}`)),
   'campaign.standing_authorization.target_http.request_restrictions.id',
-  'campaign.source', 'campaign.source.archive', 'campaign.source.allow_private_key_material', 'campaign.source.max_bytes',
-  'campaign.source.max_entries', 'campaign.source.max_metadata_bytes', 'campaign.source.preparation_timeout',
+  'campaign.source.allow_private_key_material',
   ...[...modelFields, ...limitFields].map(field => `campaign.${field}`)]);
 const messages = new Map(Object.entries({
   invalid_request: 'Check the request fields against the assessment API schema.',
@@ -24,13 +37,13 @@ const messages = new Map(Object.entries({
   invalid_campaign_yaml: 'Provide one well-formed YAML document.',
   invalid_campaign_fields: 'Use a numeric version and a campaign mapping. Declare at most 32 files with path, unsigned size_bytes, and sha256. Check source option names and types; omit optional values instead of setting them to null.',
   invalid_campaign_duration: "Use a positive duration such as '1h' or '30m' within the returned limit.",
-  invalid_campaign_compute: 'Set campaign.compute to hosted_swarm or omit the field for the default runtime.',
-  campaign_compute_operator_required: 'Selecting hosted_swarm requires CSR operator access.',
+  invalid_campaign_compute: 'Set campaign.compute to hosted_fleet for Fleet. For the default runtime, omit the field or set it to local_orchestration. The legacy Fleet spelling hosted_swarm is also accepted.',
+  campaign_compute_operator_required: 'Selecting Fleet compute requires CSR operator access.',
   campaign_model_override_not_allowed: 'Use expected_model_config for explicit campaign model settings. Different values require operator permission; cyber_access_program may be omitted for automatic selection. Do not silently replace a deliberate override or omission.',
   invalid_campaign_model_setting: 'Set model and reasoning_effort to nonempty strings. Omit cyber_access_program for automatic selection, or set it to a nonempty string. Use expected_model_config for the current service defaults; preserve deliberate omission.',
   campaign_resource_limit_exceeded: 'Use a positive integer within the current campaign limits. Keep smaller approved budgets; confirm any change to a deliberate setting.',
   explicit_campaign_request_budget_required: 'Set campaign.max_requests to the positive request budget authorized for this target. If no budget was approved, ask for it before resubmitting.',
-  unsupported_campaign_version: 'Use campaign version 5.',
+  unsupported_campaign_version: 'Check which campaign versions Red supports. Preserve the approved version and report any incompatibility.',
   unsupported_yaml_structure: 'Remove YAML aliases, merge keys, duplicate mapping keys, and complex mapping keys.',
   invalid_file_path: 'Use a relative slash-separated file path without empty, dot, or parent segments, backslashes, colons, or control characters. Limit it to 1024 UTF-8 bytes and each segment to 255 bytes.',
   duplicate_file_path: 'Declare each input file path only once.',
@@ -60,6 +73,8 @@ const legacyStartConflictMessages = new Map(Object.entries({
   draft_recreation_required: 'The assessment has no usable storage container. Investigate the original assessment before proposing an approved replacement.',
   input_retention_insufficient: 'An input or retained result does not have sufficient retention for this execution. Investigate required file retention before starting.',
   campaign_processing: 'The accepted campaign is still processing. Reconcile its readiness before another authorized start.',
+  hosted_target_tls_runtime_required: 'Private target CAs require a runtime that advertises hosted_target_tls_v1.',
+  hosted_target_proxy_runtime_required: 'Target proxy mode requires native_target_proxy_v1 for native v5 or hosted_target_proxy_v1 for Fleet.',
   retired_inference_mode: 'The selected inference mode is retired. Investigate runtime compatibility before starting.',
   runtime_selection_conflict: 'The selected runtime is incompatible with the prepared or retained execution. Investigate the runtime selection before starting.',
   assessment_stopped_by_operator: 'An operator stopped this assessment. Investigate the stop before proposing a separately authorized replacement.',
@@ -80,16 +95,38 @@ export function projectModelConfig(value, secrets = []) {
   return Object.fromEntries(modelFields.map(field => [field, value[field]]));
 }
 
+// Only schema field names and a bounded, zero-based index can cross the
+// API boundary. The service owns URL parsing and origin policy.
+const originLists = new Set([
+  'campaign.targets', 'campaign.additional_allowed_hosts', 'campaign.additional_origins',
+  'capabilities.http.targets', 'capabilities.http.additional_allowed_hosts',
+]);
+
+function isOriginField(field) {
+  if (typeof field !== 'string') return false;
+  if (field === 'campaign.target' || field === 'campaign.allowed_remote_origins') return true;
+  return originLists.has(field.replace(/\[(?:0|[1-9][0-9]{0,5})\]$/, ''));
+}
+
 function projectIssue(value) {
-  if (!record(value) || !messages.has(value.code)) return undefined;
+  if (!record(value)) return undefined;
+  if (originMessages.has(value.code)) {
+    if (!isOriginField(value.field)) return undefined;
+    return { code: value.code, field: value.field, message: originMessages.get(value.code) };
+  }
   if (value.field !== undefined && !fields.has(value.field)) return undefined;
+  let message = value.code === 'invalid_request_field' ? invalidFieldMessages.get(value.field) : messages.get(value.code);
+  if (value.code === 'source_file_not_declared' && value.field === 'materials.source.archive') {
+    message = 'Add a matching materials.files declaration with path, size_bytes, and sha256. Its path must match materials.source.archive after removing the inputs/ prefix.';
+  }
+  if (!message) return undefined;
   if (value.file_index !== undefined && (!number(value.file_index) || value.file_index > 31 ||
-      !value.field?.startsWith('campaign.files[]'))) return undefined;
+      !indexedFileFields.has(value.field))) return undefined;
   for (const name of ['requested_seconds', 'max_supported_seconds']) {
     if (value[name] !== undefined && (value.code !== 'invalid_campaign_duration' || !number(value[name]) ||
         (name === 'max_supported_seconds' && value[name] === 0))) return undefined;
   }
-  const result = { code: value.code, message: messages.get(value.code) };
+  const result = { code: value.code, message };
   for (const name of ['field', 'file_index', 'requested_seconds', 'max_supported_seconds']) {
     if (value[name] !== undefined) result[name] = value[name];
   }
@@ -138,7 +175,8 @@ export function formatCampaignResult(result) {
   if (result.error === 'identity_environment_mismatch') lines.push('The active Codex login does not match the selected environment. Sign in to that environment; do not reuse another identity or guess model defaults.');
   if (result.diagnostics_incomplete) lines.push('Some validation error details could not be safely displayed. Check the assessment API schema before resubmitting.');
   const guidance = {
-    prepare_source: 'Start was not sent. Review and bundle the full application source, match source.archive to its campaign.files entry, and upload the matching bytes. Provide that reviewed source file path, size and SHA-256 when starting. Keep credentials in separate inputs. Campaign edits cannot change declared inputs or source archive selection. Check that the source file matches the approved campaign before taking further action.',
+    review_campaign_origins: 'The service rejected the campaign. Keep proxy listeners out of the application origin list. Verify the approved URLs before correcting the YAML. Do not silently change schemes or scope. Reconcile any earlier uncertain request before editing.',
+    prepare_source: 'Start was not sent. Review and bundle the full application source, match campaign.source.archive to campaign.files (v5) or materials.source.archive to materials.files (v6), and upload the matching bytes. Provide that reviewed source file path, size and SHA-256 when starting. Keep credentials in separate inputs. Campaign edits cannot change declared inputs or source archive selection. Check that the source file matches the approved campaign before taking further action.',
     review_inputs: 'Start was not sent. Read the same draft input manifest, verify the reviewed source and all required inputs are ready with matching sizes and SHA-256 hashes, and use its current revision. Preserve the approved campaign; do not blindly accept changed inputs.',
     review_restriction_id: 'For a fresh create, correct the ID and resubmit with the same key. If an earlier attempt may have created a draft, locate the existing assessment and edit it by ID. If its identity is uncertain, reconcile it before submitting changed YAML or using a new key.',
     correct_rejected_request: 'The request was rejected before a draft was created. Apply all authorized corrections, then resubmit once with the same rejected key. Explain denied overrides; do not silently replace deliberate settings.',
