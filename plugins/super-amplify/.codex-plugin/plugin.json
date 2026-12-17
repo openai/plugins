@@ -38,7 +38,7 @@
       "Fetch my organization's ICM+ context packet and governance policies before I edit code",
       "Run a Governor release readiness and PHI/secret preflight check on my planned changes"
     ],
-    "brandColor": "#6D42D8",
+    "brandColor": "#0F172A",
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/logo.svg"
   }
