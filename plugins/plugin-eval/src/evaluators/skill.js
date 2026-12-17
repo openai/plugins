@@ -36,7 +36,7 @@ function findRelativeLinks(markdown) {
 }
 
 function isHyphenCase(value) {
-  return /^[a-z0-9-]+$/.test(value) && !value.startsWith("-") && !value.endsWith("-") && !value.includes("--");
+  return typeof value === "string" && /^[a-z0-9-]+$/.test(value) && !value.startsWith("-") && !value.endsWith("-") && !value.includes("--");
 }
 
 export async function evaluateSkill(skillRoot, options = {}) {
@@ -139,6 +139,18 @@ export async function evaluateSkill(skillRoot, options = {}) {
         message: "The skill frontmatter is missing `description`.",
         evidence: [targetPath],
         remediation: ["Add a description that explains what the skill does and when to use it."],
+        targetPath,
+      }),
+    );
+  } else if (typeof frontmatter.description !== "string") {
+    checks.push(
+      createCheck({
+        id: `${prefix}description-not-text`,
+        category: "skill-structure",
+        severity: "error",
+        status: "fail",
+        message: "The skill description must be a string.",
+        remediation: ["Write the description as YAML text."],
         targetPath,
       }),
     );
