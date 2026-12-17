@@ -72,10 +72,14 @@ def main() -> int:
     if existed and not args.overwrite:
         result = "preserved"
     else:
-        context_path.write_text(
-            CONTEXT_NOTE + TEMPLATE_PATH.read_text(encoding="utf-8"), encoding="utf-8"
-        )
-        result = "overwritten" if existed else "created"
+        template = CONTEXT_NOTE + TEMPLATE_PATH.read_text(encoding="utf-8")
+        try:
+            with context_path.open("w" if args.overwrite else "x", encoding="utf-8") as context:
+                context.write(template)
+        except FileExistsError:
+            result = "preserved"
+        else:
+            result = "overwritten" if existed else "created"
 
     print(f"Product Design state directory: {state_dir}")
     print(f"user-context.md: {result}")
