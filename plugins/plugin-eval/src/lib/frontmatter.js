@@ -194,7 +194,7 @@ function parseBlock(lines, startIndex, indent) {
       continue;
     }
 
-    const nested = parseBlock(lines, index + 1, indent + 2);
+    const nested = parseBlock(lines, nestedIndex, countIndent(lines[nestedIndex]));
     container[key] = nested.value;
     index = nested.nextIndex;
   }
