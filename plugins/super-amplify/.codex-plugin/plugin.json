@@ -1,0 +1,45 @@
+{
+  "name": "super-amplify",
+  "version": "2.0.0",
+  "description": "Connect Codex to Super Amplify Curator (organization AI context, Company Brain, ICM+ packets, standards, codebases) and Governor (AI governance policies, PHI/secret/budget preflight, audit evidence, and release readiness).",
+  "author": {
+    "name": "Super Amplify LLC",
+    "url": "https://superamplify.com"
+  },
+  "homepage": "https://superamplify.com",
+  "repository": "https://github.com/Super-Amplify/super-amplify-plugin",
+  "license": "MIT",
+  "keywords": [
+    "super-amplify",
+    "ai-context",
+    "ai-governance",
+    "curator",
+    "governor",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Super Amplify",
+    "shortDescription": "AI Context (Curator) & AI Governance (Governor)",
+    "longDescription": "Query your organization's Company Brain, ICM+ context packets, standards, and codebases in Super Amplify Curator, and run Governor policy, PHI/secret/budget preflight, model routing, and release readiness checks over scoped remote MCP with OAuth 2.1 or single-use activation codes.",
+    "developerName": "Super Amplify LLC",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://superamplify.com",
+    "privacyPolicyURL": "https://superamplify.com/privacy",
+    "termsOfServiceURL": "https://superamplify.com/terms",
+    "defaultPrompt": [
+      "Check my Super Amplify connection and list available Curator and Governor tools",
+      "Fetch my organization's ICM+ context packet and governance policies before I edit code",
+      "Run a Governor release readiness and PHI/secret preflight check on my planned changes"
+    ],
+    "brandColor": "#6D42D8",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.svg"
+  }
+}
