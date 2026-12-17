@@ -1,6 +1,7 @@
 import { DashboardAccessError, DashboardMethodNotFoundError, DashboardParametersError, DashboardPreparingError, AssessmentAccessError, validateProjection } from './dashboard-projection.mjs';
 import { annotateViewerError } from './viewer-diagnostics.mjs';
 import { DashboardWatchEvents } from './dashboard-watch-events.mjs';
+import { startupFailure } from './assessment-failure.mjs';
 
 const count = value => Number.isSafeInteger(value) && value >= 0;
 const denied = result => (!result?.stage || result.stage === 'api') && [401, 403, 404].includes(result?.httpStatus);
@@ -10,9 +11,12 @@ export class PreviewError extends Error {
   constructor(result, assessment) {
     super('Assessment preview is unavailable');
     this.sourceCode = result.error;
-    this.result = result.error === 'no_native_run' && assessment?.phase === 'failed'
-      ? { ...result, error: 'assessment_failed', failureMessage: result.failureMessage ?? assessment.failureMessage }
-      : result;
+    this.result = result;
+    if (result.error === 'no_native_run' && assessment?.phase === 'failed') {
+      const { failureMessage, diagnostic } = startupFailure(result.failureMessage, assessment.failureMessage);
+      this.result = { ...result, error: 'assessment_failed', failureMessage };
+      this.diagnostic = diagnostic;
+    }
   }
 }
 
@@ -262,7 +266,12 @@ export class AssessmentDashboard {
 
   updateSince(after) {
     this.checkAccess();
+    // Restored tabs already have a run identity. They follow this watch
+    // instead of going through the first-run preparation error screen.
+    const failureMessage = this.phase === 'failed' && this.archive?.error === 'no_native_run'
+      ? startupFailure(this.archive.failureMessage, this.failureMessage).failureMessage : undefined;
     return { revision: this.revision, invalidation: this.invalidation, events: this.events.since(after),
+      ...(failureMessage ? { failureMessage } : {}),
       connected: this.connected, state: this.presentationState() };
   }
 

@@ -1,4 +1,5 @@
 import { DashboardAccessError } from './dashboard-projection.mjs';
+import { isFleetCompute } from './red-assessment.mjs';
 
 const phases = new Set(['draft', 'provisioning', 'waiting_for_relay', 'running', 'exporting', 'finalizing', 'completed', 'cancelled', 'failed']);
 const terminal = phase => ['completed', 'cancelled', 'failed'].includes(phase);
@@ -13,6 +14,7 @@ export class AssessmentCancellation {
     this.attempt = 'idle';
     this.phase = undefined;
     this.cancelRequested = false;
+    this.revoked = false;
   }
 
   observe(result) {
@@ -21,6 +23,8 @@ export class AssessmentCancellation {
     const value = result?.assessment;
     if (!result?.ok || value?.id !== this.assessmentId || !phases.has(value.phase) ||
         typeof value.cancel_requested !== 'boolean') throw new Error('Assessment status unavailable.');
+    // This control belongs to the native execution that opened the tab.
+    if (isFleetCompute(value.compute)) this.revoked = true;
     // A late pre-cancel poll must never undo a request or terminal observation.
     if (!terminal(this.phase)) this.phase = value.phase;
     this.cancelRequested ||= value.cancel_requested;
@@ -29,6 +33,7 @@ export class AssessmentCancellation {
   }
 
   current() {
+    if (this.revoked) throw new DashboardAccessError();
     const ended = terminal(this.phase);
     return { phase: this.phase, cancelRequested: this.cancelRequested,
       canCancel: !this.isArchive() && this.phase === 'running' && this.attempt === 'idle',
@@ -50,8 +55,9 @@ export class AssessmentCancellation {
 
   async submit() {
     // Recheck the control plane at confirmation time, regardless of live data.
-    const state = await this.read();
+    await this.read();
     this.checkAccess();
+    const state = this.current();
     if (!state.canCancel) return state;
     this.attempt = 'submitting';
     try {

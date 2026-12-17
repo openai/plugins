@@ -6,7 +6,10 @@ const categories = new Set(['unavailable', 'access_denied', 'source_preparing', 
 const reasons = new Set(['source_rejected', 'http_rejected', 'policy_close', 'invalid_message', 'run_mismatch']);
 const phases = new Set(['draft', 'provisioning', 'waiting_for_relay', 'running', 'exporting', 'finalizing', 'completed', 'cancelled', 'failed']);
 const errnos = new Set(['ENOENT', 'EACCES', 'EPERM', 'ENOSPC', 'EMFILE', 'ENFILE', 'EIO', 'ECONNREFUSED', 'ECONNRESET',
-  'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_SOCKET']);
+  'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'ETIMEDOUT',
+  'SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'CERT_HAS_EXPIRED', 'ERR_TLS_CERT_ALTNAME_INVALID',
+  'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_SOCKET']);
 const upstreamStages = new Set(['session', 'exchange', 'api', 'files', 'download', 'preview', 'cache', 'identity', 'live']);
 const signals = new Set(['SIGTERM', 'SIGKILL', 'SIGABRT', 'SIGSEGV', 'SIGBUS', 'SIGILL', 'SIGINT']);
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -39,6 +42,37 @@ export function annotateViewerError(error, context) {
     : error.name === 'AbortError' ? 'cancelled' : errno ? (['ENOENT', 'EACCES', 'EPERM', 'ENOSPC', 'EMFILE', 'ENFILE', 'EIO'].includes(errno) ? 'filesystem' : 'network') : undefined;
   details.set(error, { ...safeDetails({ errno, category }), ...safeDetails(context), ...details.get(error) });
   return error;
+}
+
+// Keep only the status when propagating a CONNECT failure across upload
+// retries. The original fetch error can contain a signed URL or credentials.
+class ProxyConnectError extends Error {
+  constructor(status) {
+    super(`Proxy CONNECT failed with HTTP ${status}. Check proxy access and authentication.`);
+    this.status = status;
+  }
+}
+
+export function proxyConnectFailure(error) {
+  if (error instanceof ProxyConnectError) return error;
+  // Undici wraps CONNECT rejections in a cancellation error and exposes
+  // the proxy status only in its message.
+  const cause = error?.cause?.cause;
+  const status = cause?.code === 'UND_ERR_ABORTED' &&
+    /^Proxy response \(([1-5]\d\d)\) !== 200 when HTTP Tunneling$/.exec(cause.message)?.[1];
+  if (status) return new ProxyConnectError(Number(status));
+}
+
+export function networkFailure(error) {
+  const proxy = proxyConnectFailure(error);
+  if (proxy) return { networkError: 'PROXY_CONNECT', proxyStatus: proxy.status, message: proxy.message };
+  const { category, errno } = details.get(annotateViewerError(error));
+  const networkError = category === 'timeout' ? errno ?? 'ETIMEDOUT'
+    : category === 'network' ? errno
+    : error instanceof TypeError && error.message === 'fetch failed' ? 'FETCH_FAILED' : undefined;
+  if (!networkError) return {};
+  return { networkError,
+    message: `Network request failed (${networkError}). Check connectivity, HTTPS_PROXY, NO_PROXY and certificate trust.` };
 }
 
 export async function viewerStep(stage, operation) {

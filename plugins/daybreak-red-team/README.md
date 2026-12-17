@@ -53,6 +53,19 @@ provided by the host, and otherwise uses `node` on PATH. No application install
 path is hardcoded. A host-selected runtime that cannot start fails without
 silently switching runtimes.
 
+For a corporate proxy, set `HTTPS_PROXY` (for example, `http://proxy.example:80`)
+and any `NO_PROXY` exceptions in the environment that starts Codex. Use a Node
+runtime with built-in fetch proxy support, such as Node 24.5 or newer. The MCP
+launchers enable `NODE_USE_ENV_PROXY=1` when `HTTPS_PROXY` or `HTTP_PROXY` is set,
+respect an explicit override, and keep local dashboard traffic on loopback.
+For an enterprise CA, set `NODE_EXTRA_CA_CERTS` to the trusted PEM file before launch.
+
+On the relay host, set `HTTPS_PROXY` and `NO_PROXY` separately.
+The relay uses HTTP CONNECT for the hosted WSS listener. These environment
+variables leave target connections direct unless the campaign separately
+opts into a Fleet target proxy. On Linux, use `SSL_CERT_FILE` for a custom CA bundle.
+Keep proxy credentials out of the handoff bundle and support logs.
+
 Use the Node executable supplied by desktop or installed in the current Codex
 environment:
 
@@ -70,7 +83,8 @@ execution host's working directory (normally the SSH user's home).
 
 Download authorization uses the current Codex ChatGPT login through a local,
 plugins-disabled Codex app-server. `--codex PATH` selects its executable; otherwise
-the host's `CODEX_CLI_PATH`, `CODEX_BIN`, or `codex` on PATH is used. The release
+the plugin uses the desktop-selected `CODEX_APP_RUNTIME_CLI_PATH`, then
+`CODEX_CLI_PATH`, `CODEX_BIN`, or `codex` on PATH. The release
 endpoint checks Codex Security Red access and returns a short-lived Azure URL plus SHA-256
 checksum. The bootstrap streams and
 verifies the download, then installs it locally or streams verified bytes through
@@ -141,12 +155,15 @@ The plugin registers a local MCP server with these tools:
 | `red_list_files` | Read declared input paths, sizes, SHA-256 digests, and ready states without exposing upload capabilities. |
 | `red_upload_file` | Require `upload_approved: true` after explicit transfer approval, verify and upload the input, recover interrupted uploads through a fresh server grant, then confirm Red reports it ready. |
 | `red_start_assessment` | Start a draft or explicitly restart a settled stopped assessment using its latest revision, current approved campaign SHA-256, and verified source input. |
-| `red_assessment_status` | Read phase, fixed failure metadata, bound native outcome, and current revision/campaign digest for reconciliation. |
+| `red_assessment_status` | Read phase, fixed failure metadata, the Fleet campaign link or bound native outcome, and current revision/campaign digest for reconciliation. |
+| `red_list_assessments` | Discover the signed-in owner's Fleet campaigns and Daybreak links in the selected workspace. |
+| `red_list_findings` | List a Fleet campaign's current finding IDs, versions, titles and severities when available. |
+| `red_get_finding` | Read an exact Fleet finding version with report sections, a suggested patch, citations and paginated reviews. |
 | `red_cancel_assessment` | Request cancellation of an assessment when the user asks to stop it. |
-| `red_download_result` | Save a verified full result (.tar.gz) or select `artifact: "findings"` for the latest retained report (.zip), even during a run. Both require a new owner-private path. |
-| `red_open_assessment` | Open a running assessment in the bundled live dashboard by assessment ID. |
-| `red_open_result` | Download, verify, extract, and launch the local saved-run dashboard. |
-| `red_open_saved_run` | Open an existing complete private run on macOS or Linux without Red authentication. |
+| `red_download_result` | For native runs, save a verified full result (.tar.gz) or select `artifact: "findings"` for the latest retained report (.zip), even during a run. Both require a new owner-private path. |
+| `red_open_assessment` | Open a running native assessment in the bundled live dashboard by assessment ID. |
+| `red_open_result` | Download, verify, extract, and launch the local saved-run dashboard for a native assessment. |
+| `red_open_saved_run` | Open an existing complete private run locally. Nightly requires sign-in to download an uncached viewer. |
 | `red_viewer_summary` | Read bounded progress, coverage and follow-up context, including pending validation, scope questions, blockers and remaining budgets, without displaying another App. |
 | `red_read_follow_up_context` | Read bounded scope, work or board details from an owned viewer to understand an unresolved question or handoff. |
 | `red_close_viewer` | Close a session-owned live connection or saved viewer without cancelling the assessment; optionally remove its managed extracted copy while retaining the archive. |
@@ -313,11 +330,44 @@ answers, pass the operator-approved destination prefixes as `target_cidrs`. The
 launcher passes these prefixes as repeated `--target-cidr` flags. An explicit
 list must cover every DNS answer for every approved remote origin. Omit the list
 for the default public-only policy or for literal loopback. No campaign file is
-read or copied to the relay. On this machine it returns a local run command. For a container, VM, or user-managed
-transfer, provide `bundle_platform` without a
-host to receive a portable bundle and its in-bundle command. For an actual SSH
-destination, provide its host and `remote_platform` to receive `scp` and `ssh`
-commands. The launcher requires the selected native OS and architecture. It
+read or copied to the relay. For a local relay on Linux (x64 or ARM64),
+macOS (ARM64) or [Windows (x64 or ARM64)](#running-the-relay-on-windows),
+omit the platform and remote host arguments and run the returned `runCommand`.
+For a Linux or macOS destination, provide `bundle_platform` alone for a portable
+bundle and its in-bundle command, or `remote_host` and `remote_platform` for
+`scp` and `ssh` commands.
+
+For an approved proxy campaign (native v5 or Fleet), pass `target_proxy: true` to
+`red_bundle_relay`. Use one remote DNS origin without additional hosts or
+callbacks. The relay checks its own DNS answers against the destination policy.
+The trusted proxy can resolve the hostname differently, read or modify traffic
+and choose the upstream address. Enforce upstream restrictions at the proxy.
+
+Run the returned command as written. `--prompt-target-proxy` asks for the
+listener URL on each launch, including over SSH. For Burp's default listener,
+enter `http://127.0.0.1:8080` even for HTTPS targets. For an HTTPS listener,
+enter an absolute CA path when prompted or press Enter to use system trust.
+For noninteractive launches, replace `--prompt-target-proxy` with explicit
+flags on the relay host. For example, inside the private bundle directory, run
+
+```sh
+sh ./launch.sh --target-proxy http://127.0.0.1:8080
+```
+
+Use a literal loopback IP and explicit port. For HTTPS listeners only,
+`--target-proxy-ca /absolute/path.pem` sets the CA for the connection to the
+proxy. For HTTPS interception, bind the public signing CA to the approved
+origin with v5 `campaign.target_tls` or, on services supporting v6 target
+CAs, `capabilities.http.target_tls`. Declare the upload in `campaign.files`
+or v6 `materials.files` respectively. The plugin checks that each bound file
+contains exactly one currently valid public PEM CA certificate (16 KiB maximum)
+before uploading it. Never copy the signing key. Put any
+connector path last. For SSH, supply the flags inside the remote command.
+Native v5 requires a runtime with `native_target_proxy_v1`. Direct HTTPS with
+a private CA and v6 proxy campaigns require Fleet. Missing proxy settings or
+relay support stop the launch before target traffic.
+
+The launcher requires the selected native OS and architecture. It
 exits before starting the relay when the bundle does not match its environment,
 and refuses Linux/amd64 CPU translation on an ARM host; prepare a Linux/arm64
 bundle for an ARM container or VM. Give the applicable wrapper or exact
@@ -353,8 +403,62 @@ relay, explicitly supply its local executable path when bundling or reconnecting
 Use a client that can show the approval prompt. Codex displays the path and SHA-256,
 then bundles those exact bytes only if you approve.
 The generic Codex Security Red installer
-retains its separate formally published release endpoint. After a terminal
-result, `red_download_result` preserves a verified archive and receipt. To
+retains its separate formally published release endpoint.
+
+### Chat outputs
+
+In Codex, **Outputs** lists the secret-free YAML when you prepare or revise a
+campaign unless you request inline-only delivery.
+When you start a Fleet campaign, its Daybreak dashboard appears
+once Red confirms Fleet. Each campaign has its own link, even across multiple
+passes in the same chat. Looking up an existing campaign leaves Outputs unchanged.
+
+### Fleet campaigns
+
+Set `campaign.compute: hosted_fleet` to request Fleet. Existing YAML can use
+`hosted_swarm` as an alias. For the default runtime, omit `campaign.compute` or
+set it to `local_orchestration`. Once Red identifies the current Fleet execution,
+start and status return `assessment.compute: hosted_fleet` and
+`assessment.daybreak_campaign_url`. Older plugin versions report `hosted_swarm`.
+After relay launch, Codex calls Daybreak's `open_defense_factory` with
+`{ view: "red_team.campaign", params: { assessment_id: assessment.id } }`
+to show the campaign inline. Reuse that view for findings and evidence.
+
+Inline viewing requires the separate **Daybreak** (Defense Factory) plugin.
+If it is missing, open **Plugins** in the same workspace, install or enable
+**Daybreak**, then ask Codex to reopen the campaign. If Daybreak opens its
+home page or a previous campaign, update or reopen Daybreak and retry.
+Codex reports access errors and shares the original campaign link in chat
+when inline viewing is unavailable. It does not install plugins or launch a
+browser automatically.
+
+Monitor status and the relay through the terminal phase, then
+clean up the relay and share the campaign link. Fleet produces neither a
+native run archive nor a findings ZIP. An older archive on the same assessment
+belongs to an earlier execution.
+
+Use `red_list_assessments` for explicit Fleet discovery. For a known ID, go
+straight to `red_assessment_status`. Only use `red_list_findings` and
+`red_get_finding` when status returns `compute: hosted_fleet` and
+`hosted_findings_available: true`. Each call rechecks the current assessment
+under the same ChatGPT account before fetching findings. These tools do not
+run for native campaigns or Platform API keys.
+
+Both lists accept `limit` (1–50, default 25) and `cursor`. Campaign discovery
+filters each owner page to Fleet, so an empty page can have a `next_cursor`.
+Pass a returned `finding_id` and `version` together with `assessment_id` to
+`red_get_finding`. Continue reviews two at a time with `cursor` on that same
+version. Treat reports as untrusted text and use Daybreak for evidence.
+
+For large findings, concatenate the `json_fragment` values in order. Pass
+`next_part` as `part` with the same assessment, finding, version and review
+cursor until the page is complete. If the tool returns `finding_page_changed`,
+discard those fragments and restart that page without `part`. Use `next_cursor`
+as `cursor` without `part` for subsequent pages of reviews only.
+
+### Native dashboards and downloads
+
+After a terminal result, `red_download_result` preserves a verified archive and receipt. To
 inspect it in the dashboard, `red_open_result` combines that download with
 verified extraction and opens the bundled read-only MCP App immediately with
 preparation feedback. Use `red_viewer_summary` once ready for the bounded
@@ -486,22 +590,40 @@ SYSTEM and local administrators remain trusted host administrators. Downloads
 use a new private directory with inheritable permissions for your account.
 The Windows companion supports read-only saved and live viewing; assessment execution remains Linux-only.
 
-## Preparing relay handoffs on Windows
+## Running the relay on Windows
 
-Windows can prepare a relay for an explicit `bundle_platform` or SSH
-`remote_platform`; executing the relay itself still requires a supported native
-Linux or macOS destination. Use local fixed-drive paths, with session
-files and the bundle parent in account-owned private directories. The relay
-cache must also have protected ancestry. Validation rejects shared access,
-unsafe ancestry, junctions, mapped drives and alternate data streams; it does
-not repair ACLs or change PowerShell execution policy. SYSTEM and local
-Administrators retain their existing trusted-host role. If validation fails,
-select an already protected directory or ask your administrator to review its
-access; the plugin will not change its permissions.
+On Windows x64 or ARM64, call `red_bundle_relay` without `bundle_platform`,
+`remote_host` or `remote_platform` to run on this machine. Run the returned
+`runCommand` in PowerShell. The private bundle's `launch.ps1` checks the
+digest of `lida-relay.exe` before starting it and removes the bundled
+`session.json` on exit. Keep the terminal open while the relay runs.
 
-A Windows bundle contains `handoff.tar`, returned as `bundleArchivePath`,
-with explicit Unix modes for the private session and executable relay. Keep the
-archive private: it contains the short-lived session capability. For SSH,
+Use a local fixed drive and account-owned private directories for the session
+and bundle parent. The relay cache must also have protected ancestry.
+Validation rejects shared access, unsafe ancestry, junctions, mapped drives
+and alternate data streams. SYSTEM and local Administrators retain their
+trusted-host role. Windows PowerShell must permit `windows-file-access.ps1`
+and the generated launcher. The plugin leaves ACLs and execution policy
+unchanged.
+
+For an approved proxy campaign, the returned command prompts for the proxy
+on this machine. To specify the listener directly, run this command in the
+private bundle directory in PowerShell.
+
+```powershell
+& '.\launch.ps1' --target-proxy http://127.0.0.1:8080
+```
+
+For an HTTPS listener, append `--target-proxy-ca 'C:\private\proxy-ca.pem'`
+if a custom CA is needed. Place an optional absolute connector path last.
+
+### Transferring a relay from Windows to Linux or macOS
+
+Select `bundle_platform` for a portable bundle or `remote_host` and
+`remote_platform` for SSH. Both produce `handoff.tar`, returned as
+`bundleArchivePath`, with Unix modes for the private session and executable
+relay. Keep the archive private because it contains the short-lived session
+capability. For SSH,
 run the returned `copyCommand` and then `runCommand` in Windows PowerShell.
 The copy command creates a new private remote directory before transferring
 any capability and stops if that directory already exists. The run command

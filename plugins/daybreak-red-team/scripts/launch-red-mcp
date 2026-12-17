@@ -2,8 +2,26 @@
 set -eu
 
 # GUI-launched Codex may not inherit the interactive shell's Node PATH.
-if [ -n "${CODEX_MCP_NODE_PATH:-}" ]; then
-  exec "$CODEX_MCP_NODE_PATH" "$@"
+node_exe="${CODEX_MCP_NODE_PATH:-node}"
+
+# Older Node versions ignore this setting but reject the equivalent CLI flag.
+if [ -n "${HTTPS_PROXY:-}${HTTP_PROXY:-}${https_proxy:-}${http_proxy:-}" ]; then
+  export NODE_USE_ENV_PROXY="${NODE_USE_ENV_PROXY:-1}"
+  # The local dashboard session POST carries a private access token.
+  NO_PROXY="${no_proxy-${NO_PROXY:-}}"
+  if [ "$NO_PROXY" != '*' ]; then
+    NO_PROXY="127.0.0.1${NO_PROXY:+,$NO_PROXY}"
+  fi
+  export NO_PROXY no_proxy="$NO_PROXY"
 fi
 
-exec node "$@"
+# Node can print the entire proxy URL before any JS runs. Exercise the same
+# startup privately, without consuming MCP stdin or passing credentials in argv.
+if [ "${NODE_USE_ENV_PROXY:-}" = 1 ]; then
+  if ! "$node_exe" -e "require('node:http'); require('node:https')" </dev/null >/dev/null 2>&1; then
+    echo 'Node startup failed. Check the Node runtime and HTTP_PROXY / HTTPS_PROXY settings.' >&2
+    exit 1
+  fi
+fi
+
+exec "$node_exe" "$@"

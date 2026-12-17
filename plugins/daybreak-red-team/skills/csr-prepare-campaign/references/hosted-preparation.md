@@ -35,8 +35,7 @@ Turn this inventory into a short assessment proposal in the application's own
 terms. Explain which workflows and permission boundaries look useful to test,
 the source/deployment mapping and any uncertainty, and the access each proposed
 area needs. Invite corrections instead of asking the user to enumerate roles,
-routes and credentials from scratch. Ask what they are most concerned about
-when not already known; combine that with the source review to prioritize
+routes and credentials from scratch. Use their stated concerns and the source review to prioritize
 investigation without limiting discovery within the approved scope.
 
 For example, only when supported by the reviewed source:
@@ -78,9 +77,7 @@ Resolve only missing details that change the proposal:
 - Settle target scope, exclusions, permitted state changes, cleanup, sensitive
   response retention, downstream effects, and applicable operating constraints.
   A complete source tree does not establish authorization or risk acceptance.
-- For remote endpoints, ask whether a WAF, bot protection or gateway requires
-  owner-arranged allowlisting. Do not routinely ask this for a local Docker
-  fixture unless its deployment or observed behavior makes it relevant.
+- If a gateway blocks access, identify the missing allowlist or other access requirement.
 
 Summarize a missing prerequisite as a concrete coverage gap and next action:
 "The second member account is missing, so cross-member document access cannot
@@ -96,8 +93,9 @@ workflows for cross-user access, privilege escalation and tenant isolation where
 applicable. Include known gaps so workers do not assume an unavailable identity
 was tested. Use prepared context for supporting fixtures as described in
 [working cases](client-engagement.md#working-cases-for-authenticated-workflows).
-These priorities guide exploration; they do not grant additional scope or
-guarantee that a vulnerability exists.
+Keep priorities separate from scope. If the user requests broad reads and
+changes in one workflow, include the other read workflows and their backing
+requests in both HTTP and relay rules. Limit changes to the requested area.
 
 Discuss seeds during the existing scope review and preserve explicit choices.
 Use at most 16 unique canonical origin-relative paths; never include secrets in
@@ -149,6 +147,40 @@ from Standard, null, and an empty string and grants no entitlement. Preserve it
 during correction and reconciliation. Follow the hosted assessment skill's
 override-policy and bounded 503 recovery rules; never guess model defaults.
 
+For new hosted campaigns, default to v5 and native execution. Omit
+`campaign.compute` or set it to `local_orchestration`. Omit any runtime override.
+Use `campaign.compute: hosted_fleet` only when a ChatGPT operator explicitly
+requests Fleet. Approving a forward proxy keeps the native v5 default.
+API keys require native execution. For proxy campaigns, use a ChatGPT
+session with proxy access. If signed in with a project API key, stop before
+uploading inputs and explain that it cannot start a proxy campaign.
+For approved v6 YAML, use `runtime.backend` (`fleet` or `native`) instead of
+`campaign.compute`. Preserve the approved YAML.
+
+For an explicitly approved forward proxy, confirm that the operator trusts
+it to see and modify requests and choose upstream addresses. Use one remote
+DNS target without additional hosts or callbacks. Keep the proxy URL and
+listener CA on the relay host.
+
+- In v5, set `campaign.target_proxy: true`. Native execution requires a
+  runtime with `native_target_proxy_v1` and supports `campaign.target_tls`
+  for that single HTTPS origin. Fleet also supports v5 proxying.
+- In v6, proxying requires `runtime.backend: fleet` and
+  `capabilities.http.target_proxy: true`.
+- Direct HTTPS with a private CA requires Fleet in both versions.
+
+When Fleet is required, ask the ChatGPT operator to approve it explicitly
+unless they already have. If they decline or the required backend or proxy
+support is unavailable, stop and explain why. Never add or bypass a proxy,
+drop a CA binding or change backends to make a campaign run.
+
+For direct HTTPS with a private CA or HTTPS interception, bind the
+public signing CA to the exact origin using `origin`
+and `ca_file: inputs/root.pem`. Declare `root.pem` in v5 `campaign.files`
+and bind it in `campaign.target_tls`. On services supporting v6 target CAs,
+use `materials.files` and `capabilities.http.target_tls` respectively.
+Keep the private key local. Never silently change an approved campaign.
+
 The returned `campaign_resource_limits` contains admission ceilings for workers,
 launches, work items, and requests, not resource defaults or a grant to spend
 those budgets.
@@ -166,8 +198,7 @@ the target's approved capacity calls for it.
 Choose technical settings yourself; do not ask users to pick worker counts,
 timeouts, or preset names. Preserve explicit user values and tighter approved
 limits. Summarize the proposed duration and load in the existing scope review,
-resolve conflicts with backend policy, and obtain approval for the proposed
-effects. Never reselect settings on ordinary resume.
+including the proposed effects. Resolve conflicts with backend policy. Never reselect settings on ordinary resume.
 
 ## Prepare the source and credential inputs
 
@@ -184,17 +215,54 @@ of the archive inventory and include them in the transfer disclosure below.
 Additional context never substitutes for missing code, modules or services.
 
 For source-only exports, use the plugin's `scripts/package-resources.mjs`; see
-[source archive packaging](../../../docs/SOURCE_AVAILABILITY.md#source-archive-packaging).
+[source archive packaging](SOURCE_AVAILABILITY.md#source-archive-packaging).
 
-Keep test credentials in separate private input files, with explicit approval for
-worker access. Packaging hygiene is not an extra interview step.
+Keep test credentials in separate private input files, and include worker access in the campaign review. Packaging hygiene is not an extra interview step.
 
 Use an owner-private output directory outside the source tree. Inspect archive
-members before upload, including required modules and exclusions; do not dump
+members against the deployment mapping, route/module registrations, and frontend
+build/import manifests. Include registered application modules, frontend source,
+and first-party dependencies needed to understand the handlers and authorization.
+Generate the file inventory at the reviewed revision. Keep the full application,
+its registered modules, frontend build inputs and relevant tests. Identify the
+service's actual build recipe and selected targets from the deployment
+configuration. Use that recipe to resolve shared dependencies transitively,
+including middleware and the libraries that supply its defaults. Other build
+graphs help locate code but can describe different products. Collect each
+consumed library's full runtime package, including dynamic imports, type
+declarations, package markers and data.
+
+Resolve service calls and queued work through their registrations to the
+first-party handlers, authorization checks and supporting code behind clients
+and models. Trace those workflows across service boundaries. A reference to a
+workspace, build file or remote service does not make every target in it a
+dependency. Leave unrelated sibling apps, test suites, development tools and
+generated output out of the inventory. Keep fixtures and generated inputs used
+by the application or the assessed workflows.
+
+After expanding dependencies, apply the consuming build's file exclusions and
+explicit additions in their declared order. Check the resulting paths against
+both lists. A dependency's broader file groups can otherwise pull discarded
+content back in. Retain source used to build the deployed artifacts even when
+the final image contains only compiled output.
+
+Feed the generated inventory directly into the source selection and packaging
+steps. Compare it in both directions with the expanded selection (including
+reused snapshots), then with the actual archive members. Restore missing files
+and narrow directory selectors that picked up unrelated files. Review the
+largest contributions by package against the targets that pulled them in.
+Recheck the inventory before presenting the campaign for approval.
+Report any remaining gaps. Preserve approved application source and build
+configuration byte for byte. Checked-in demo settings and application-owned test
+keys in a disposable fixture are part of the code under review. Keep the existing
+protected-secret exclusions and disclose any omissions or transformations.
+Explain any remaining mismatch before calling the source complete. Check the
+agreed exclusions; do not dump
 source secrets or credential contents into conversation/logs. If the source
 changes after review, reconcile the change before finalizing the archive. Measure
-its actual bytes and SHA-256 and put them in `campaign.files`; reference that
-same path as `campaign.source.archive: inputs/<path>`. Respect the current input
+its actual byte size and SHA-256. Declare them with the relative path in
+`campaign.files` (v5) or `materials.files` (v6). Set `campaign.source.archive`
+(v5) or `materials.source.archive` (v6) to `inputs/<path>`. Respect the current input
 and extraction limits. If full source cannot fit, stop with the specific limit
 rather than dropping relevant files or claiming a partial archive is complete.
 
@@ -211,21 +279,28 @@ service, selected backend environment, and current account/workspace using
 nonsecret labels; resolve an unknown destination or account before transfer.
 Do not display tokens, private upload URLs, or source/credential contents.
 
-Ask for affirmative acknowledgment of that source transfer. It may be bundled
-with the specific run approval, for example: "This hosted scan requires uploading
-the reviewed source snapshot of <repository> at <revision>, including <local
-changes, modules and nonsecret configuration>, to OpenAI's hosted Codex Security
-Red service in <environment> under <account/workspace>. It excludes <exclusions>.
-Approve this source upload and the run with the scope and limits above?" Fill in
-the reviewed facts; placeholders or an unanswered disclosure are not approval.
+By default, save the complete, secret-free campaign YAML privately before
+confirmation and include a clickable local link to that exact file. If the
+user requests inline-only delivery, show the full secret-free YAML in the
+confirmation and omit the file link and Outputs citation. In either case,
+include a short recap of the effective settings. Cover the target and goal,
+workflows and exclusions, actors and credential use, effects and cleanup,
+source and other uploads, destination/account, relay location, backend/model,
+duration, workers, request budget and rate, and evidence retention. Use the
+resolved settings or label service defaults. Keep secrets in private inputs.
 
-Reuse prior approval only when it explicitly acknowledges transferring this same
-source snapshot to this destination/account/environment. Generic scan approval,
-local-read permission, archive creation, or draft creation is insufficient.
+Reuse matching approval. Otherwise ask once whether to upload, set up the
+relay and launch that campaign. A yes in chat covers the proposal. If the
+user approves only part, keep it and ask only for the rest.
+
 Retain the acknowledgment with the reviewed source manifest (path, size and
-SHA-256) and destination. If the snapshot, included local changes, contents,
-exclusions, destination, account, or environment changes, reconcile the review
-and obtain matching acknowledgment before upload. Do not infer it from silence.
+SHA-256) and destination. The hosted executor checks this same approval at each
+step. A file transfer, technical retry, equivalent configuration correction, or
+refresh of an approved actor's session for the same use does not require another
+confirmation. Update the input manifest to match the prepared bytes. If source,
+contents, exclusions, destination, account, or environment falls outside the
+approved proposal, reconcile the review and obtain only the missing acknowledgment
+before upload. Do not infer it from silence.
 If the user declines, stop the upload and hosted scan; do not silently switch to
 standalone/local execution or a source-free scan.
 

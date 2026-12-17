@@ -3,7 +3,7 @@
 
 Existing Azure native read boundaries and configured tenant/subscription/workspace pins remain mandatory. operation.id is SERVICE.API. CEL exposes the supported service and operation name; no credential values or untyped SDK arguments are available. The request root is unavailable. Legacy operation policies remain alternative allows.
 
-Contract: `lida.permissions/1`, digest `67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568`.
+Contract: `lida.permissions/1`, digest `e1da1b19367e0a9ccdafda0b5465d980640c0b48dccc5c08daa437705c38ca7c`.
 
 Names in this example are placeholders for approved scope and existing bindings.
 

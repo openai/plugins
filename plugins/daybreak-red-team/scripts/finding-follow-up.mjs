@@ -82,7 +82,7 @@ export function summarizeFindingFollowUp(snapshot, { candidates, sourceFindings 
     candidates: pending, sourceFindings: source,
     action, reasons, requiresUserApproval: true,
     ...(action === 'propose_validation_pass' ? {
-      suggestedObjective: 'Propose a targeted new pass for the selected retained finding IDs: independently review pending candidates and, when present, target-verify source-only confirmed findings. Review prior work and prerequisites; retain earlier results and avoid repeating discovery. Obtain approval for the pass, target effects and execution allowance before starting. Never replay a request with an uncertain outcome.',
+      suggestedObjective: 'Propose a targeted new pass for the selected retained finding IDs: independently review pending candidates and, when present, target-verify source-only confirmed findings. Review prior work and prerequisites; retain earlier results and avoid repeating discovery. Reuse approval covering the pass, target effects and execution allowance. Ask once for anything missing before starting. Never replay a request with an uncertain outcome.',
     } : {}),
   };
 }

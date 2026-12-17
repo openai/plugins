@@ -109,7 +109,7 @@ complete this step. On local Linux, ordinary `lida login` is also available.
 
 Use the campaign's model and any explicitly selected cache location with doctor.
 Guide the user through the existing prerequisite fixes shown by Codex Security Red. Follow
-[prebuilt host setup](../../docs/HOST_SETUP.md) for AppArmor and runtime setup;
+[prebuilt host setup](references/HOST_SETUP.md) for AppArmor and runtime setup;
 the plugin downloads the built executable, so source-build steps are unnecessary.
 Do not silently grant sudo access, change global policies, or relax sandboxing.
 

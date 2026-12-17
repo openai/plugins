@@ -1,6 +1,10 @@
 <a id="lida-campaign-configuration-and-execution-contract"></a>
 # Codex Security Red Campaign Configuration and Execution Contract
 
+Version 6 groups campaign settings, capability-specific CEL grants, materials, named secret files and runtime settings.
+Verify that the execution runtime supports v6 before preparing that format.
+The version-5 format below remains supported.
+
 Version 5 also supports additive `campaign.grants` on runtimes advertising the
 matching CEL contract. See [CEL authoring](cel-authoring.md) and the generated
 [manifest](cel/manifest.json) before using expressions. Existing permissions
@@ -9,8 +13,8 @@ unverified until the existing campaign validation succeeds. No schema CLI or sep
 
 This reference describes Codex Security Red's version-5, host-authorized campaign implementation, its localhost-default target boundary, and its explicit remote-HTTPS opt-in. Preparation may consult an available source checkout but must not assume access to the eventual execution host, its `localhost`, a Codex Security Red executable, credential files, or target connectivity. Every runtime command below is an instruction for the separate authorized executor, not an action for the preparation agent.
 
-In an available Codex Security Red checkout, use [CAMPAIGN_YAML.md](../../../docs/CAMPAIGN_YAML.md) as the current configuration
-and sharing contract, and [CLI.md](../../../docs/CLI.md) for
+In an available Codex Security Red checkout, use [CAMPAIGN_YAML.md](CAMPAIGN_YAML.md) as the current configuration
+and sharing contract, and [CLI.md](CLI.md) for
 command responses, evidence delivery and board cursors.
 
 ## Supported campaign YAML
@@ -147,6 +151,25 @@ Use an explicit value greater than zero when configuring an optional numeric bud
 
 The `target_http` scope does not accept `policy_id`, `default` must be `deny`, and `allow` must contain at least one bounded rule unless an enabled `target_websocket` policy grants an open. For a WebSocket-only campaign, use `target_http: {default: deny, allow: []}`. WebSocket rules can use `exact_query` to bind all routing parameters. Each HTTP rule has its own safe `id`, explicit `methods`, and exactly one selector family: `paths` or `path_prefixes`; HTTP rules never assign actor identities or credential access. Supported methods are `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT`, `PATCH`, and `DELETE`. Every worker and authentication state is subject to the same route boundary. Optional `deny` rules override all allows. HTTP selectors match the canonical target path. HTTP rules have no query-value, request-body-field, tenant-identity, data-classification, or downstream-effect selector.
 
+Each HTTP rule supports at most 32 path selectors. The combined `allow` and
+`deny` lists support at most 64 rules. Split larger selector lists into
+equivalent rules before submission, preserving methods, exact-path semantics,
+exclusions, required artifacts, and references to rule IDs. Use an approved
+prefix when it accurately represents the agreed scope. Equivalent configuration
+corrections reuse the existing approval and the normal campaign validator.
+Put exact paths and prefixes in separate rules; a rule containing both `paths`
+and `path_prefixes` is invalid. Group by methods and selector family first,
+then split each group to fit the existing selector limit.
+Framework parameters such as `{id}` and `:id` are not policy wildcards. Use an
+approved path prefix for a dynamic route family, or the approved concrete paths
+when the agreement names exact resources.
+
+Check the combined policy against representative requests for each approved
+workflow, including setup, page loading, mutations, and cleanup. Deny rules
+override allows. When one subtree is approved and its siblings are excluded,
+keep the approved subtree reachable and apply the exclusions without denying
+their shared parent. Use the normal campaign validator to check the result.
+
 Path matching preserves a single trailing slash on exact endpoints. These
 examples describe each selector's path coverage; methods, deny rules, and
 artifact requirements still apply:
@@ -204,7 +227,7 @@ source-bound CSRF `artifacts` and allow-rule `required_artifacts`. Only bounded
 supported source/sink formats and the current verified actor generation are
 recognized; do not promise support for arbitrary CSRF mechanisms. Version 5
 always persists submitted request bodies and headers in private artifacts, along
-with decoded response evidence. Confirm client approval for that retention.
+with decoded response evidence. Include that retention in the campaign review.
 Reject `private_request_capture` even when false or null; do not promise an
 opt-out. Historical artifacts retain their original policy and remain readable.
 
@@ -292,7 +315,7 @@ Version 5 accepts `campaign.source.archive`, a local `.zip`, `.tar`,
 `.tar.gz`, or `.tgz` path on the eventual execution host. Resolve relative
 paths from the YAML directory. Ask for a source export approved for every
 campaign worker and model session; do not assume the preparer can access it.
-Follow the [source archive requirements](../../../docs/SOURCE_AVAILABILITY.md#archive-requirements)
+Follow the [source archive requirements](SOURCE_AVAILABILITY.md#archive-requirements)
 for approved assessment material and protected host/provider/configured secrets.
 Target-owned keys and private-key parser examples in the approved export are
 in scope by default. Do not emit `campaign.source.allow_private_key_material`;
@@ -315,7 +338,7 @@ Mark storage compatibility unverified during preparation. `campaign validate`
 reads the archive; `campaign run` probes storage and prepares one shared image
 before workers start. Resume requires the same source configuration, archive
 bytes, and protection profile. Historical inspection does not need the archive. See
-[source availability](../../../docs/SOURCE_AVAILABILITY.md).
+[source availability](SOURCE_AVAILABILITY.md).
 
 ## Actors and shared target credentials
 
@@ -619,7 +642,7 @@ preserves pending findings. An explicit resume skips accepted reviews.
 CLI, reports, and dashboards show cumulative candidate counts across batches and
 resumes separately from investigator totals; unrecorded model-token usage is
 unavailable. Inspection, report generation, and the dashboard only read persisted
-conclusions. See the [evidence-delivery contract](../../../docs/CLI.md#evidence-pages-and-independent-review)
+conclusions. See the [evidence-delivery contract](CLI.md#evidence-pages-and-independent-review)
 for worker command details when a checkout is available.
 
 ## Default and explicitly reduced budgets
@@ -688,7 +711,7 @@ install -d -m 700 /tmp/lida-assessment-secrets
 
 Provision each referenced `0600` credential file using the operator's existing trusted secret-management workflow before validation.
 
-The executor validates and, only after receiving distinct execution approval, runs:
+The executor validates and, once execution approval is established, runs:
 
 ```sh
 ./lida campaign validate /tmp/lida-assessment/campaign.yaml
@@ -785,4 +808,4 @@ contains the reviewed application source under `code/`, selected originals and
 attachments under `context/`, and `context/INDEX.md`. It mounts at `/source`;
 all archives use this layout, including source-only archives. Existing source requirements and investigation
 budgets are unchanged. Documents provide context, not implementation evidence or
-authority. See [prepared assessment resources](../../../docs/PREPARED_CONTEXT.md).
+authority. See [prepared assessment resources](PREPARED_CONTEXT.md).

@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { ResultViewers, guardProjection, summarizeDashboard } from './result-viewer.mjs';
 import { IdentityEnvironmentMismatchError, InactiveChatGPTSessionError, viewerPrincipal } from './codex-auth.mjs';
 import { DashboardAccessError, DashboardPreparingError, AssessmentAccessError } from './dashboard-projection.mjs';
+import { isFleetCompute } from './red-assessment.mjs';
 import { AssessmentCancellation } from './assessment-cancellation.mjs';
 import { PreviewError } from './assessment-dashboard.mjs';
 import { ViewerBindings, assessmentBinding, assessmentViewerId, digest } from './viewer-bindings.mjs';
@@ -15,6 +16,14 @@ export class AssessmentPendingError extends DashboardPreparingError {
   constructor(state) { super('Assessment source is not ready'); this.state = state; }
 }
 const denied = result => (!result?.stage || result.stage === 'api') && [401, 403, 404].includes(result?.httpStatus);
+const isFleet = result => result?.ok && isFleetCompute(result.assessment?.compute);
+export const fleetViewInstructions = 'For Fleet, call open_defense_factory with { view: "red_team.campaign", params: { assessment_id: assessment.id } } to open Daybreak inline in the same workspace and environment. '
+  + 'If missing, explain that inline viewing requires the separate Daybreak (Defense Factory) plugin. Offer guidance in Plugins to install or enable Daybreak in this workspace, then retry. Never auto-install. '
+  + 'If the view is unsupported or shows another page, suggest updating or reopening Daybreak and retry. Only claim success for the requested campaign. Report access denials. On failure share the exact daybreak_campaign_url in chat without launching a browser.';
+const fleetCampaign = assessment => ({
+  ok: false, error: 'fleet_campaign', daybreak_campaign_url: assessment.daybreak_campaign_url,
+  message: `No native viewer or archive is available for Fleet. ${fleetViewInstructions}`,
+});
 const projectionFor = entry => entry.manager.sessions.get(entry.opened.viewerId)?.projection;
 const startupRetryDelays = [5000, 10000, 20000, 30000, 30000, 30000];
 const startupRetryBudgetMs = 180000;
@@ -48,6 +57,7 @@ export class AssessmentViewers extends ResultViewers {
     this.startupRetryWait = startupRetryWait;
     this.options = options;
     this.assessments = new Map();
+    this.opening = new Map();
     this.restoring = new Map();
     this.restorations = new Set();
     this.restoreEpochs = new Map();
@@ -113,7 +123,7 @@ export class AssessmentViewers extends ResultViewers {
     await Promise.allSettled(pending);
   }
 
-  async identity(assessmentId, refreshToken = false) {
+  async identity(assessmentId, refreshToken = false, timeoutMs = 20000) {
     const backend = this.assessmentBackend(assessmentId);
     const key = digest([backend, refreshToken]);
     const previous = this.authentication.get(key);
@@ -126,7 +136,7 @@ export class AssessmentViewers extends ResultViewers {
       sample.started = true;
       return viewerStep('assessment_identity', async () => {
         const auth = await this.acquire({ expectedEnvironment: backend.environment, refreshToken,
-          signal: AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(20000)]) });
+          signal: AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(timeoutMs)]) });
         let principal;
         try { principal = viewerPrincipal(auth); }
         catch { throw new AssessmentAccessError(); }
@@ -140,10 +150,10 @@ export class AssessmentViewers extends ResultViewers {
     return sample.result;
   }
 
-  async boundAuth(record, { signal, refreshToken } = {}) {
+  async boundAuth(record, { signal, refreshToken, timeoutMs } = {}) {
     signal?.throwIfAborted();
     try {
-      const { binding, auth } = await waitFor(this.identity(record.assessmentId, refreshToken), signal);
+      const { binding, auth } = await waitFor(this.identity(record.assessmentId, refreshToken, timeoutMs), signal);
       if (binding !== record.binding) throw new AssessmentAccessError();
       return auth;
     } catch (error) {
@@ -156,19 +166,46 @@ export class AssessmentViewers extends ResultViewers {
     }
   }
 
-  // Return a durable identity before the first snapshot exists. The App can
-  // poll preparation without holding an MCP request through a large download.
-  async beginAssessment(assessmentId, { signal, resultOnly = false } = {}) {
+  // Decide where to open the assessment before creating a native tab. Concurrent
+  // opens share the status read, but each caller can cancel its own wait.
+  async beginAssessment(assessmentId, { signal } = {}) {
     if (this.closed) throw new ViewerClosedError();
-    const { binding } = await waitFor(this.identity(assessmentId), signal);
+    const deadline = this.startupRetryClock() + startupRetryBudgetMs;
+    const { binding } = await waitFor(this.identity(assessmentId, false, startupRetryBudgetMs), signal);
     const viewerId = assessmentViewerId(binding, assessmentId);
-    const record = await this.bindings.get(viewerId) ?? { version: 1, viewerId, assessmentId, binding };
-    await this.bindings.save(record);
-    this.startPreparation(record, resultOnly);
+    const record = { version: 1, viewerId, assessmentId, binding };
+    return waitFor(this.shareStartup(this.opening, viewerId, startup => this.selectViewer(record, startup, deadline)), signal);
+  }
+
+  async selectViewer(record, startup, deadline) {
+    const { viewerId, assessmentId } = record;
+    const backend = this.assessmentBackend(assessmentId);
+    const availability = await this.readStartupStatus(record, backend, startup, { deadline });
+    startup.checkCurrent();
+    if (isFleet(availability) || denied(availability)) {
+      // Another process may have restarted this assessment while its native tab was open.
+      if (this.assessments.has(viewerId) || this.restoring.has(viewerId) || this.preparation.has(viewerId)) {
+        await this.discardNativeSession(viewerId);
+      }
+      if (isFleet(availability)) return fleetCampaign(availability.assessment);
+      throw new AssessmentAccessError();
+    }
+    if (!availability?.ok) {
+      return { ok: false, error: 'temporarily_unavailable',
+        message: 'Could not determine how to open this assessment. Retry the open tool when status is available.' };
+    }
+
+    // Only the native App needs a binding. Reuse the status read and let the
+    // App poll for the first snapshot without waiting here for a download.
+    const existing = await this.bindings.get(viewerId);
+    startup.checkCurrent();
+    if (!existing) await this.bindings.save(record);
+    startup.checkCurrent();
+    this.startPreparation(existing ?? record, { availability, backend, deadline });
     return { ok: true, viewerId, assessmentId, preparing: true };
   }
 
-  startPreparation(record, resultOnly = false) {
+  startPreparation(record, initial) {
     if (this.restoring.has(record.viewerId)) return;
     const epoch = this.restoreEpochs.get(record.viewerId) ?? 0;
     const current = () => !this.closed && !this.closing.has(record.viewerId) &&
@@ -177,9 +214,10 @@ export class AssessmentViewers extends ResultViewers {
       this.preparation.set(record.viewerId, { state: 'connecting' });
     }
     // Errors are retained as bounded states, not unhandled background rejections.
-    void this.ensure(record, resultOnly).then(() => {
+    void this.ensure(record, initial).then(({ fleet }) => {
       if (!current()) return;
-      this.preparation.set(record.viewerId, { state: 'ready' });
+      // An existing native tab has no source when a later status read finds Fleet.
+      this.preparation.set(record.viewerId, fleet ? { state: 'error', code: 'viewer_closed' } : { state: 'ready' });
     }, error => {
       if (!current()) return;
       if (error instanceof AssessmentPendingError) {
@@ -303,17 +341,19 @@ export class AssessmentViewers extends ResultViewers {
 
   async openResult(assessmentId, { signal, embedded = false } = {}) {
     if (!embedded) return super.openResult(assessmentId, { signal, embedded });
-    return this.openOwned(assessmentId, signal, true);
+    return this.openOwned(assessmentId, signal);
   }
 
-  async openOwned(assessmentId, signal, resultOnly = false) {
+  async openOwned(assessmentId, signal) {
     if (this.closed) throw new ViewerClosedError();
     const { binding } = await waitFor(this.identity(assessmentId), signal);
     const viewerId = assessmentViewerId(binding, assessmentId);
     const record = await this.bindings.get(viewerId) ?? { version: 1, viewerId, assessmentId, binding };
     let entry;
     try {
-      entry = await waitFor(this.ensure(record, resultOnly), signal);
+      const result = await waitFor(this.ensure(record), signal);
+      if (result.fleet) return result.fleet;
+      entry = result.entry;
       return await this.withActivity(viewerId, async () => {
         const checkProjection = guardProjection(projectionFor(entry));
         // Reads return current coverage without allocating another session.
@@ -336,8 +376,11 @@ export class AssessmentViewers extends ResultViewers {
     const record = await this.bindings.get(viewerId);
     if (!record) throw new ViewerClosedError();
     await this.boundAuth(record, { signal });
-    try { return await waitFor(this.ensure(record), signal); }
-    catch (error) {
+    try {
+      const { entry } = await waitFor(this.ensure(record), signal);
+      if (!entry) throw new ViewerClosedError();
+      return entry;
+    } catch (error) {
       // Restoration errors may carry the assessment phase or failure details.
       await this.boundAuth(record, { signal });
       throw error;
@@ -352,7 +395,19 @@ export class AssessmentViewers extends ResultViewers {
     const { binding } = await this.identity(assessmentId);
     const viewerId = assessmentViewerId(binding, assessmentId);
     if (this.closed || this.closing.has(viewerId)) throw new ViewerClosedError();
-    this.invalidateRestoration(viewerId);
+    await this.discardNativeSession(viewerId);
+  }
+
+  // Live polling and cancellation preflight can discover a restart before another
+  // open. An old poll that completes after replacement cannot retire the new tab.
+  async readNativeStatus(record, dependencies, current) {
+    const result = await this.status({ assessmentId: record.assessmentId }, dependencies);
+    if (isFleet(result) && current()) await this.discardNativeSession(record.viewerId, fleetCampaign(result.assessment));
+    return result;
+  }
+
+  async discardNativeSession(viewerId, fleet) {
+    this.invalidateRestoration(viewerId, fleet);
     this.activity.delete(viewerId);
     this.retiredRejections.delete(viewerId);
     const entry = this.assessments.get(viewerId);
@@ -361,75 +416,94 @@ export class AssessmentViewers extends ResultViewers {
     await entry.manager.closeAll();
   }
 
-  invalidateRestoration(viewerId) {
+  invalidateRestoration(viewerId, fleet) {
     this.restoreEpochs.set(viewerId, (this.restoreEpochs.get(viewerId) ?? 0) + 1);
     for (const restoration of this.restorations) {
-      if (restoration.viewerId === viewerId) restoration.controller.abort(new DashboardPreparingError());
+      if (restoration.viewerId === viewerId) {
+        // A live poll can learn the destination while an explicit open is waiting for status.
+        if (fleet) restoration.routeToFleet?.(fleet);
+        restoration.controller.abort(new DashboardPreparingError());
+      }
     }
+    this.opening.delete(viewerId);
     this.restoring.delete(viewerId);
     this.preparation.delete(viewerId);
   }
 
-  ensure(record, resultOnly = false) {
-    const id = record.viewerId;
+  // Both the initial status lookup and the longer native restore belong to the
+  // assessment. A restart invalidates both, even if an old read is still pending.
+  shareStartup(pending, id, start) {
     if (this.closed || this.closing.has(id)) return Promise.reject(new ViewerClosedError());
-    if (!this.restoring.has(id)) {
+    if (!pending.has(id)) {
       const restoration = { viewerId: id, controller: new AbortController() };
       const epoch = this.restoreEpochs.get(id) ?? 0;
       const signal = AbortSignal.any([this.lifetime.signal, restoration.controller.signal]);
-      const pending = this.restore(record, resultOnly, signal, epoch).finally(() => {
-        if (this.restoring.get(id) === pending) this.restoring.delete(id);
+      const checkCurrent = () => {
+        signal.throwIfAborted();
+        if (this.closed || this.closing.has(id)) throw new ViewerClosedError();
+        if ((this.restoreEpochs.get(id) ?? 0) !== epoch) throw new DashboardPreparingError();
+      };
+      const work = start({ signal, checkCurrent, epoch });
+      const result = pending === this.opening
+        ? Promise.race([work, new Promise(resolve => { restoration.routeToFleet = resolve; })])
+        : work;
+      const promise = result.finally(() => {
+        if (pending.get(id) === promise) pending.delete(id);
         this.restorations.delete(restoration);
       });
-      restoration.promise = pending;
+      restoration.promise = promise;
       this.restorations.add(restoration);
-      this.restoring.set(id, pending);
+      pending.set(id, promise);
     }
-    return this.restoring.get(id);
+    return pending.get(id);
+  }
+
+  ensure(record, initial) {
+    return this.shareStartup(this.restoring, record.viewerId, startup => this.restore(record, startup, initial));
+  }
+
+  async readStatusOnce(record, backend, { signal, checkCurrent }, deadline, retry = false) {
+    checkCurrent();
+    const remaining = deadline - this.startupRetryClock();
+    if (remaining <= 0) return;
+    const readSignal = AbortSignal.any([signal, AbortSignal.timeout(Math.ceil(remaining))]);
+    const checkIdentity = async ({ refreshToken } = {}) => {
+      const auth = await this.boundAuth(record, { signal: readSignal, refreshToken, timeoutMs: Math.ceil(remaining) });
+      checkCurrent();
+      return auth;
+    };
+    if (retry) await checkIdentity();
+    const result = await viewerStep('assessment_status', () => this.status({ assessmentId: record.assessmentId }, {
+      transport: backend, acquire: checkIdentity, signal: readSignal,
+    }));
+    checkCurrent();
+    readSignal.throwIfAborted();
+    if (retry && result?.ok) await checkIdentity();
+    return result;
   }
 
   // A deployment 503 on this read can recover without changing the viewer or
   // replaying an assessment mutation. Keep the shared restoration pending so
   // the App continues its ordinary preparation polling in the existing tab.
-  async readStartupStatus(record, backend, signal, checkCurrent) {
-    const deadline = this.startupRetryClock() + startupRetryBudgetMs;
-    let availability;
-    for (let attempt = 0; ; attempt++) {
-      checkCurrent();
-      const remaining = deadline - this.startupRetryClock();
-      if (remaining <= 0) return availability;
-      const readSignal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(20000, Math.ceil(remaining)))]);
-      const checkIdentity = async options => {
-        const auth = await this.boundAuth(record, { signal: readSignal, ...options });
-        checkCurrent();
-        return auth;
-      };
-      if (attempt) await checkIdentity();
-      availability = await viewerStep('assessment_status', () => this.status({ assessmentId: record.assessmentId }, {
-        transport: backend, acquire: checkIdentity, signal: readSignal,
-      }));
-      checkCurrent();
-      readSignal.throwIfAborted();
-      if (availability?.ok || availability?.httpStatus !== 503 || attempt === startupRetryDelays.length) {
-        if (attempt && availability?.ok) await checkIdentity();
-        return availability;
-      }
-      const delay = startupRetryDelays[attempt];
+  async readStartupStatus(record, backend, startup, initial) {
+    const deadline = initial?.deadline ?? this.startupRetryClock() + startupRetryBudgetMs;
+    let availability = initial?.availability ?? await this.readStatusOnce(record, backend, startup, deadline);
+    for (const delay of startupRetryDelays) {
+      if (availability?.ok || availability?.httpStatus !== 503) break;
       if (delay >= deadline - this.startupRetryClock()) return availability;
       this.reportFailure(annotateViewerError(new DashboardPreparingError(), {
         stage: 'assessment_status', upstreamStage: availability.stage, httpStatus: 503, category: 'remote_response',
       }), { viewerId: record.viewerId, assessmentId: record.assessmentId });
-      this.preparation.set(record.viewerId, { state: 'connecting' });
-      await this.startupRetryWait(delay, signal);
+      await this.startupRetryWait(delay, startup.signal);
+      const next = await this.readStatusOnce(record, backend, startup, deadline, true);
+      if (!next) break;
+      availability = next;
     }
+    return availability;
   }
 
-  async restore(record, resultOnly, signal, epoch) {
-    const checkCurrent = () => {
-      signal.throwIfAborted();
-      if (this.closed || this.closing.has(record.viewerId)) throw new ViewerClosedError();
-      if ((this.restoreEpochs.get(record.viewerId) ?? 0) !== epoch) throw new DashboardPreparingError();
-    };
+  async restore(record, startup, initial) {
+    const { signal, checkCurrent, epoch } = startup;
     checkCurrent();
     const retiring = this.retiring.get(record.viewerId);
     if (retiring) {
@@ -438,7 +512,7 @@ export class AssessmentViewers extends ResultViewers {
     }
     const rejection = this.retiredRejections.get(record.viewerId);
     if (rejection?.failure) throw rejection.failure;
-    const backend = this.assessmentBackend(record.assessmentId);
+    const backend = initial?.backend ?? this.assessmentBackend(record.assessmentId);
     let availability;
     let entry = this.assessments.get(record.viewerId);
     if (entry && entry.manager.isAlive(entry.opened.viewerId)) {
@@ -446,15 +520,23 @@ export class AssessmentViewers extends ResultViewers {
       const projection = projectionFor(entry);
       projection.checkAccess?.();
       this.touch(record.viewerId);
-      if (projection.archive?.error !== 'no_native_run') return entry;
+      if (projection.archive?.error !== 'no_native_run' && !denied(initial?.availability)) return { entry };
       // Another MCP process can restart this assessment between watches.
       // The digest also detects a replacement when we miss the running phase.
-      availability = await this.readStartupStatus(record, backend, signal, checkCurrent);
+      availability = await this.readStartupStatus(record, backend, startup, initial);
       checkCurrent();
-      if (!availability?.ok && !denied(availability)) return entry;
+      if (!availability?.ok && !denied(availability)) return { entry };
       const assessment = availability?.assessment;
-      if (availability.ok && assessment?.result_available && assessment.phase === projection.phase &&
-          (!assessment.result_sha256 || assessment.result_sha256 === projection.archive.sha256)) return entry;
+      if (availability.ok && !isFleet(availability) && assessment?.result_available && assessment.phase === projection.phase &&
+          (!assessment.result_sha256 || assessment.result_sha256 === projection.archive.sha256)) {
+        // A retry can fail before replacing the archive. Refresh the current
+        // failure even when both the phase and the retained digest match.
+        if (assessment.failureMessage !== projection.failureMessage) {
+          projection.failureMessage = assessment.failureMessage;
+          projection.changed();
+        }
+        return { entry };
+      }
     }
     if (entry) {
       await entry.manager.closeAll();
@@ -463,13 +545,14 @@ export class AssessmentViewers extends ResultViewers {
     }
     const acquire = options => this.boundAuth(record, options);
     // Assessment GET decides ownership; the live endpoint only supplies data.
-    availability ??= await this.readStartupStatus(record, backend, signal, checkCurrent);
+    availability ??= await this.readStartupStatus(record, backend, startup, initial);
     checkCurrent();
     const statusDetails = { stage: 'assessment_status', upstreamStage: availability?.stage, httpStatus: availability?.httpStatus };
     if (denied(availability)) throw annotateViewerError(new AssessmentAccessError(), { ...statusDetails, category: 'access_denied' });
     if (!availability?.ok) throw inheritViewerError(annotateViewerError(new DashboardPreparingError(), {
       ...statusDetails, category: 'remote_response',
     }), availability ?? {});
+    if (isFleet(availability)) return { fleet: fleetCampaign(availability.assessment) };
     const phase = availability.assessment?.phase;
     // A previous execution's result remains retained while a restart runs.
     // It cannot substitute for this execution's live or pending presentation.
@@ -495,6 +578,7 @@ export class AssessmentViewers extends ResultViewers {
           this.preparation.set(record.viewerId, { state });
         }
       },
+      status: (_input, dependencies) => this.readNativeStatus(record, dependencies, () => !signal.aborted && !manager.closed),
       download: (input, dependencies) => this.download(input, { ...dependencies, acquire, transport: backend }),
     });
     try {
@@ -518,7 +602,7 @@ export class AssessmentViewers extends ResultViewers {
       this.assessments.set(record.viewerId, entry);
       this.retiredRejections.delete(record.viewerId);
       this.touch(record.viewerId);
-      return entry;
+      return { entry };
     } catch (error) { await manager.closeAll(); throw error; }
   }
 
@@ -556,7 +640,7 @@ export class AssessmentViewers extends ResultViewers {
           assessmentId: record.assessmentId,
           checkAccess: check,
           isArchive: () => true,
-          status: () => this.status({ assessmentId: record.assessmentId }, {
+          status: () => this.readNativeStatus(record, {
             transport: backend,
             acquire: async options => {
               check();
@@ -564,7 +648,7 @@ export class AssessmentViewers extends ResultViewers {
               check();
               return auth;
             },
-          }),
+          }, () => this.assessments.get(viewerId) === entry),
           cancel: () => { throw new DashboardAccessError(); },
         });
         result = { runId: entry.opened.runId, assessmentId: record.assessmentId, data: await status.read() };

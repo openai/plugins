@@ -3,7 +3,7 @@
 
 The service catalog below drives native routing and validation. operation.id is SERVICE.API. Parameters come from the exact validated wire request, not agent-supplied CEL context. Identity is verified with STS and checked again if signing credentials rotate. Credential account is not resource ownership. Native EC2, STS, CloudWatch, and Logs restrictions remain mandatory; unmask is absent or false. The request root is unavailable for native provider operations. Default legacy read policies remain alternative allows.
 
-Contract: `lida.permissions/1`, digest `67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568`.
+Contract: `lida.permissions/1`, digest `e1da1b19367e0a9ccdafda0b5465d980640c0b48dccc5c08daa437705c38ca7c`.
 
 Names in this example are placeholders for approved scope and existing bindings.
 

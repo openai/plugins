@@ -7,7 +7,7 @@ import { rm } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { resolveViewer } from './install-viewer.mjs';
 import { cancelAssessment, downloadResult, readAssessmentAvailability } from './red-assessment.mjs';
-import { getHostedAuth, viewerPrincipal } from './codex-auth.mjs';
+import { codexExecutable, getHostedAuth, viewerPrincipal } from './codex-auth.mjs';
 import { AssessmentCancellation } from './assessment-cancellation.mjs';
 import { AssessmentDashboard } from './assessment-dashboard.mjs';
 import { ResultCache } from './result-cache.mjs';
@@ -111,7 +111,7 @@ export class ResultViewers {
       // unchanged, but give the native CLI the explicit backend it requires.
       const sourceArgs = assessmentId ? ['-assessment', assessmentId, '-backend', backend.name ?? backend.environment,
         '-red-api-base-url', backend.redApiBaseUrl,
-        '-codex', process.env.CODEX_CLI_PATH || process.env.CODEX_BIN || 'codex', ...(runPath ? [runPath] : [])] : [runPath];
+        '-codex', codexExecutable(), ...(runPath ? [runPath] : [])] : [runPath];
       stage = 'viewer_spawn';
       const child = spawn(binary, ['-exit-on-stdin-close', '-ui-address', '127.0.0.1:0', ...sourceArgs], {
         shell: false, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, env: live ? process.env : process.platform === 'win32'

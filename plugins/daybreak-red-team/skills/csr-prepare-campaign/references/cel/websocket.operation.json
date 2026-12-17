@@ -1,0 +1,51 @@
+{
+  "example": {
+    "id": "observe_events",
+    "kind": "websocket.operation",
+    "when": "websocket.origin == \"https://app.example.com:443\" \u0026\u0026 websocket.operation == \"open\" \u0026\u0026 websocket.path == \"/events\" \u0026\u0026 websocket.subprotocols == [\"events.v1\"]",
+    "effect": "allow"
+  },
+  "fields": [
+    {
+      "path": "websocket.operation",
+      "type": "string",
+      "optional": false,
+      "description": "open or send; sending independently requires an open grant."
+    },
+    {
+      "path": "websocket.origin",
+      "type": "string",
+      "optional": false,
+      "description": "Canonical approved HTTP(S) application origin, including the effective port."
+    },
+    {
+      "path": "websocket.path",
+      "type": "string",
+      "optional": false,
+      "description": "Canonical request path without query or fragment."
+    },
+    {
+      "path": "websocket.subprotocols",
+      "type": "list(string)",
+      "optional": false,
+      "description": "Public subprotocol names offered or selected for the operation."
+    },
+    {
+      "path": "websocket.actor",
+      "type": "string",
+      "optional": false,
+      "description": "Host-resolved actor ID, anonymous or unidentified."
+    },
+    {
+      "path": "websocket.query",
+      "type": "map(string, string)",
+      "optional": false,
+      "description": "Exact literal routing query pairs. Duplicate or encoded pairs are rejected before evaluation."
+    }
+  ],
+  "functions": "functions.json",
+  "kind": "websocket.operation",
+  "notes": "Independent of HTTP authorization. The host checks the approved origin, actor, protocols and literal routing query before evaluating these facts. CEL denies take priority. Sending also requires a matching open allow. Private credential subprotocols are excluded from these public facts. Duplicate query keys, percent-encoded query pairs and encoded path aliases are rejected. The target relay transports the host-authorized connection and does not evaluate WebSocket grants.",
+  "schema_digest": "e1da1b19367e0a9ccdafda0b5465d980640c0b48dccc5c08daa437705c38ca7c",
+  "schema_id": "lida.permissions/1"
+}

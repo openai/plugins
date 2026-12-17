@@ -1,8 +1,16 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import { proxyConnectFailure } from './viewer-diagnostics.mjs';
 
 const parallelParts = 16;
 const maxUnconfirmedAttempts = 5;
+
+// Refreshing grants or replaying receipts cannot change proxy policy or credentials.
+function checkRetry(error, signal) {
+  signal.throwIfAborted();
+  const proxy = proxyConnectFailure(error);
+  if (proxy?.status === 403 || proxy?.status === 407) throw proxy;
+}
 
 function invalidPlan() {
   return new Error('Invalid multipart upload plan.');
@@ -68,8 +76,8 @@ export async function uploadParts(plan, declared, read, verifySize, fetchImpl, {
     try {
       response = await fetchImpl(url, { method, headers, body: body(), duplex: 'half',
         credentials: 'omit', redirect: 'error', signal });
-    } catch {
-      signal.throwIfAborted();
+    } catch (error) {
+      checkRetry(error, signal);
     }
     await response?.body?.cancel().catch(() => {});
     if (response?.ok && sent === length(number)) {
@@ -131,7 +139,7 @@ export async function uploadParts(plan, declared, read, verifySize, fetchImpl, {
     signal.throwIfAborted();
     let result;
     try { result = await complete(completion); }
-    catch { signal.throwIfAborted(); }
+    catch (error) { checkRetry(error, signal); }
     if (result && result.status !== 202 && result.status !== 429 && result.status < 500) return { completed: result };
     // A lost response or 202 can be retried with the exact same receipts.
     await backoff(result?.headers, signal);

@@ -1,0 +1,19 @@
+{
+  "permissions_contract": {
+    "campaign_version": 5,
+    "cel_grants_supported": true,
+    "schema_id": "lida.permissions/1",
+    "schema_digest": "e1da1b19367e0a9ccdafda0b5465d980640c0b48dccc5c08daa437705c38ca7c",
+    "grant_kinds": [
+      "http.request",
+      "connector.use",
+      "websocket.operation"
+    ],
+    "connector_kinds": [
+      "customer_connector",
+      "kubernetes",
+      "aws",
+      "azure"
+    ]
+  }
+}

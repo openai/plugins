@@ -3,7 +3,7 @@
 
 The existing target relay has the fixed host-selected ID target-relay and a fresh immutable binding revision per connection plan. operation.id is http.request. This kind also has the request root. Legacy HTTP allows retain relay compatibility; CEL-only HTTP campaigns must explicitly grant relay use. Each relay HTTP request also requires an http.request allow. Existing target_websocket grants authorize WebSocket routes and relay transport, subject to matching HTTP handshake and connector denies. Use the same canonical origin in the HTTP and relay grants, including the effective port (for example, :443 for HTTPS).
 
-Contract: `lida.permissions/1`, digest `67692ffe708f9d92e8c1341f6422a551c83124d62c5acbd9f4479bda11a5b568`.
+Contract: `lida.permissions/1`, digest `e1da1b19367e0a9ccdafda0b5465d980640c0b48dccc5c08daa437705c38ca7c`.
 
 Names in this example are placeholders for approved scope and existing bindings.
 
