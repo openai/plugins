@@ -660,6 +660,44 @@ test("summary includes deductions, category totals, and risk reasons", async () 
   assert.equal(result.summary.scoreBreakdown.finalScore, result.summary.score);
 });
 
+test("CLI compare renders comparison results as HTML", async (t) => {
+  const tempDir = await makeTempDir("plugin-eval-compare-html");
+  t.after(() => fs.rm(tempDir, { recursive: true, force: true }));
+  const beforePath = path.join(tempDir, "before.json");
+  const afterPath = path.join(tempDir, "after.json");
+  const reportPath = path.join(tempDir, "comparison.html");
+  const before = {
+    target: { name: "Example & <Preview>", kind: "skill", path: "./example" },
+    summary: { score: 70, grade: "C", riskLevel: "medium" },
+    checks: [{ id: "old <check>", status: "fail" }],
+    budgets: { invoke_cost_tokens: { value: 10 } },
+  };
+  const after = {
+    ...before,
+    summary: { score: 82, grade: "B", riskLevel: "low" },
+    checks: [{ id: "new & check", status: "fail" }],
+    budgets: { trigger_cost_tokens: { value: 4 }, invoke_cost_tokens: { value: 8 } },
+  };
+  await fs.writeFile(beforePath, JSON.stringify(before));
+  await fs.writeFile(afterPath, JSON.stringify(after));
+
+  await execFileAsync(
+    nodeBin,
+    ["./scripts/plugin-eval.js", "compare", beforePath, afterPath, "--format", "html", "--output", reportPath],
+    { cwd: new URL("../", import.meta.url) },
+  );
+
+  const html = await fs.readFile(reportPath, "utf8");
+  assert.match(html, /<h1>Plugin Eval Comparison: Example &amp; &lt;Preview&gt;<\/h1>/);
+  assert.match(html, /Score delta: \+12/);
+  assert.match(html, /Grade: C → B/);
+  assert.match(html, /Risk: medium → low/);
+  assert.match(html, /Budget delta \(trigger\/invoke\/deferred\): \+4 \/ -2 \/ \+0/);
+  assert.match(html, /<li>new &amp; check<\/li>/);
+  assert.match(html, /<li>old &lt;check&gt;<\/li>/);
+  assert.match(html, /Address the new failures first/);
+});
+
 test("CLI analyze, report, compare, and explain-budget commands work together", async () => {
   const tempDir = await makeTempDir("plugin-eval-cli");
   const resultPath = path.join(tempDir, "result.json");

@@ -148,6 +148,37 @@ function renderNextAction(nextAction) {
 }
 
 export function renderHtml(result) {
+  if (result.kind === "comparison") {
+    const signed = (value) => `${value >= 0 ? "+" : ""}${value}`;
+    const deltas = result.budgetDelta;
+    return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plugin Eval Comparison</title>
+  </head>
+  <body>
+    <main>
+      <h1>Plugin Eval Comparison: ${escapeHtml(result.target.name)}</h1>
+      <h2>Changes</h2>
+      ${renderList([
+        `Score delta: ${signed(result.scoreDelta)}`,
+        `Grade: ${result.gradeBefore} → ${result.gradeAfter}`,
+        `Risk: ${result.riskBefore} → ${result.riskAfter}`,
+        `Budget delta (trigger/invoke/deferred): ${signed(deltas.trigger_cost_tokens)} / ${signed(deltas.invoke_cost_tokens)} / ${signed(deltas.deferred_cost_tokens)}`,
+      ])}
+      <h2>New Failures</h2>
+      ${renderOptionalList(result.newFailures, "No new failures were introduced.")}
+      <h2>Resolved Failures</h2>
+      ${renderOptionalList(result.resolvedFailures, "No failures were resolved.")}
+      <h2>Recommended Next Step</h2>
+      ${renderNextAction(result.nextAction)}
+    </main>
+  </body>
+</html>`;
+  }
+
   if (result.kind === "workflow-guide") {
     return `<!doctype html>
 <html lang="en">
