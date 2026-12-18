@@ -668,6 +668,21 @@
       }
     },
     {
+      "name": "teammates",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Teammates-AI/ai-teammates.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "interface": {
+        "displayName": "Teammates"
+      }
+    },
+    {
       "name": "qodo",
       "source": {
         "source": "git-subdir",
