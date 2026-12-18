@@ -1,6 +1,4 @@
-# Plugins
-
-This repository contains a curated collection of Codex plugin examples.
+This repository contains a curated collection of Codex plugin examples.xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 Each plugin lives under `plugins/<name>/` with a required
 `.codex-plugin/plugin.json` manifest and optional companion surfaces such as
