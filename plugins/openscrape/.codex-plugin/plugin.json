@@ -1,0 +1,46 @@
+{
+  "name": "openscrape",
+  "version": "0.1.0",
+  "description": "Stateless, HTTP-first web scraping and structured extraction for AI agents via MCP.",
+  "author": {
+    "name": "OpenScrape contributors",
+    "url": "https://github.com/vardhan23v/openscrape"
+  },
+  "homepage": "https://github.com/vardhan23v/openscrape",
+  "repository": "https://github.com/vardhan23v/openscrape",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "web-scraping",
+    "crawler",
+    "extraction",
+    "playwright",
+    "youtube"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "OpenScrape",
+    "shortDescription": "Web scraping & extraction for agents",
+    "longDescription": "OpenScrape fetches fresh web content on demand over HTTP (local Playwright fallback only when a page needs JavaScript) and returns clean Markdown, structured JSON fields, metadata, links, outlines, forms, media, robots.txt, URL inspections, YouTube Trending videos, and screenshots. Stateless by design: nothing is stored, no API keys are required, and SSRF protections block private/localhost destinations.",
+    "developerName": "OpenScrape contributors",
+    "category": "Developer Tools",
+    "websiteURL": "https://openscrape-two.vercel.app",
+    "capabilities": [
+      "Scrape pages over HTTP with local browser fallback for JavaScript-rendered content.",
+      "Discover sitemaps, links, outlines, forms, media, and robots.txt without body content.",
+      "Extract structured JSON fields deterministically (no LLM) from JSON-LD and page heuristics.",
+      "List YouTube Trending videos by region from the public page's structured data.",
+      "Capture screenshots via local Chromium."
+    ],
+    "defaultPrompt": [
+      "Scrape https://example.com and summarise it",
+      "Map https://example.com and list its URLs",
+      "What YouTube videos are trending in the US?"
+    ],
+    "brandColor": "#FF6A3D",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": []
+  }
+}
