@@ -20,6 +20,33 @@ function countCodeFences(markdown) {
   return (markdown.match(/```/g) || []).length / 2;
 }
 
+function maskCodeExamples(lines) {
+  const prose = [];
+  let fence = null;
+  for (const line of lines) {
+    const [, marker, rest] = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line) || [];
+    if (fence) {
+      if (marker?.startsWith(fence) && /^[ \t]*$/.test(rest)) {
+        fence = null;
+      }
+    } else if (marker && (marker[0] === "~" || !rest.includes("`"))) {
+      fence = marker;
+      prose.push("");
+    } else {
+      prose.push(line);
+    }
+  }
+
+  // Pair whole backtick runs of equal length within a paragraph. Mask only
+  // brackets so a real link can still have a code span as its label.
+  const codeSpan = /(?<![\\`])(`+)(?!`).*?(?<!`)\1(?!`)/gs;
+  return prose
+    .join("\n")
+    .split(/\n[ \t]*\n/)
+    .map((paragraph) => paragraph.replace(codeSpan, (span) => span.replace(/[[\]]/g, " ")))
+    .join("\n\n");
+}
+
 function findRelativeLinks(markdown) {
   return [...markdown.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)]
     .map((match) => match[1])
@@ -66,7 +93,7 @@ export async function evaluateSkill(skillRoot, options = {}) {
   const content = await readText(skillPath);
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   const parsed = parseFrontmatter(content);
-  const relativeLinks = findRelativeLinks(content);
+  const relativeLinks = findRelativeLinks(maskCodeExamples(lines));
   const supportFiles = (await walkFiles(skillRoot)).filter((filePath) => filePath !== skillPath);
 
   if (parsed.errors.length > 0) {
