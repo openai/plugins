@@ -40,6 +40,7 @@ async function createFixture(t, {
   raw,
   includeLegacyReceiver = false,
   pdf = pdfBytes,
+  renderResult = { exit_code: 0, output: "" },
 } = {}) {
   const workspace = await mkdtemp(join(tmpdir(), "google-slides-materialization-"));
   t.after(async () => {
@@ -80,7 +81,7 @@ async function createFixture(t, {
       if (cmd.startsWith("/usr/bin/perl ") && cmd.includes("slides-stdin-receiver.pl")) {
         return { session_id: 41, output: "SLIDES_BRIDGE_READY\n" };
       }
-      if (cmd.includes(" -png -r ")) return { exit_code: 0, output: "" };
+      if (cmd.includes(" -png -r ")) return renderResult;
       if (cmd.startsWith("/usr/bin/find ")) {
         return { exit_code: 0, output: `${outputDir}/slide-1.png\n` };
       }
@@ -120,6 +121,67 @@ async function createFixture(t, {
 
   return { workspace, source, outputDir, reference, tools, calls, render };
 }
+
+async function createPendingRender(t, polls) {
+  const fixture = await createFixture(t, {
+    renderResult: { session_id: 72, output: "started\n" },
+  });
+  if (polls) {
+    fixture.tools.write_stdin = async ({ session_id, chars, yield_time_ms, max_output_tokens }) => {
+      fixture.calls.push({ kind: "poll" });
+      assert.equal(session_id, 72);
+      assert.equal(chars, "");
+      assert.ok(yield_time_ms > 0 && max_output_tokens > 0);
+      assert.ok(polls.length, "Unexpected extra poll");
+      return polls.shift();
+    };
+  }
+  return fixture;
+}
+
+function renderSteps(calls) {
+  return calls.map(({ kind, cmd }) => {
+    if (cmd?.startsWith("/usr/bin/perl -e ")) return "copy";
+    if (cmd?.includes(" -png -r ")) return "render";
+    if (cmd?.startsWith("/usr/bin/find ")) return "list";
+    return kind;
+  });
+}
+
+test("polls pdftoppm until success before listing images", async (t) => {
+  const fixture = await createPendingRender(t, [
+    { session_id: 72, exit_code: null, output: "" },
+    { exit_code: 0, output: "" },
+  ]);
+
+  const result = await fixture.render();
+  assert.equal(result.pageCount, 1);
+  assert.deepEqual(renderSteps(fixture.calls), ["fetch", "copy", "render", "poll", "poll", "list"]);
+});
+
+test("reports all pdftoppm output on delayed failure without listing images", async (t) => {
+  const fixture = await createPendingRender(t, [
+    { session_id: 72, output: "working\n" },
+    { exit_code: 7, output: "bad page" },
+  ]);
+
+  await assert.rejects(fixture.render(), /pdftoppm failed \(exit code 7\): started\nworking\nbad page/);
+  assert.deepEqual(renderSteps(fixture.calls), ["fetch", "copy", "render", "poll", "poll"]);
+});
+
+test("bounds polling when pdftoppm keeps running", async (t) => {
+  const fixture = await createPendingRender(t, Array(9).fill({ session_id: 72, output: "" }));
+
+  await assert.rejects(fixture.render(), /pdftoppm.*still running.*started/);
+  assert.deepEqual(renderSteps(fixture.calls), ["fetch", "copy", "render", ...Array(9).fill("poll")]);
+});
+
+test("explains when a running pdftoppm cannot be polled", async (t) => {
+  const fixture = await createPendingRender(t);
+
+  await assert.rejects(fixture.render(), /pdftoppm.*write_stdin.*started/);
+  assert.deepEqual(renderSteps(fixture.calls), ["fetch", "copy", "render"]);
+});
 
 test("renders a materialized reference-only PDF without inline content", async (t) => {
   const fixture = await createFixture(t);
