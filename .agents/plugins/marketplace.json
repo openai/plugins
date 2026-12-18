@@ -838,6 +838,24 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "evidence-review",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/hermes-labs-ai/.github.git",
+        "ref": "main",
+        "sha": "99af162a789ebb4adc2d000cbaf92181016b9eea",
+        "path": "plugins/evidence-review"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "Evidence Review"
+      }
     }
   ]
 }
