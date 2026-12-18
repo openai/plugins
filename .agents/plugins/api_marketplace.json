@@ -725,6 +725,24 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "openscrape",
+      "source": {
+        "source": "local",
+        "path": "./plugins/openscrape"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "OpenScrape"
+      }
     }
   ]
 }

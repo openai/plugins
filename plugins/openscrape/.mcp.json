@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "openscrape": {
+      "type": "http",
+      "url": "https://mcp.openscrape.dev/mcp",
+      "note": "Official OpenScrape remote MCP server (Streamable HTTP, stateless, no API key required). Self-hosters can instead run the open-source server locally over stdio from https://github.com/vardhan23v/openscrape."
+    }
+  }
+}
