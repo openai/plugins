@@ -1,4 +1,4 @@
-# Plugins
+# Plugins xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 This repository contains a curated collection of Codex plugin examples.
 
