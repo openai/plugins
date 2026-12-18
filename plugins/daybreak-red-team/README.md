@@ -392,11 +392,12 @@ the short-lived session after exit. The plugin binds the public assessment ID an
 digest in its own private handoff envelope. Red's private relay session is
 opaque to the plugin: its identifier, capability fields, and future extensions
 are neither derived nor interpreted, and the complete session is passed
-unchanged to the relay. When Red supplies a relay selection for the destination
-platform, the plugin requests that URL on the selected ChatGPT origin, preserving
-its path and query. It verifies a cached copy or checks both the release metadata
-and the downloaded bytes against Red's SHA-256. If the service no longer offers
-the pinned relay and it is not cached, the plugin reports it is unavailable.
+unchanged to the relay. The plugin first looks for a cached relay matching the
+platform and SHA-256 from Red. On a cache miss, it uses the release URL from
+the session, preserving its path and query. With ChatGPT sign-in, that URL
+can serve a newer release. The plugin verifies and caches the executable using
+the SHA-256 from the authenticated release response. With a project key, Red
+serves the exact relay selected at start and the plugin verifies the session SHA-256.
 If Red omits the release selection, installation stops before contacting the
 release service. To use a different compatible
 relay, explicitly supply its local executable path when bundling or reconnecting.

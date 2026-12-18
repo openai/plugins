@@ -91,7 +91,7 @@ async function boundedBytes(path, maxBytes, { executable = false } = {}) {
   } finally { await file.close(); }
 }
 
-/** Bundle a pinned relay and one short-lived capability for an approved host. */
+/** Resolve the verified relay for the approved host platform. */
 function publishedRelay(platform, relay) {
   return installRelay({ relay }, { platform: () => platform });
 }
