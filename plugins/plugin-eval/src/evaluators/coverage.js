@@ -6,7 +6,7 @@ import { pathExists, readJson, readText, relativePath } from "../lib/files.js";
 
 async function findCoverageFiles(rootPath) {
   const results = [];
-  const ignored = new Set([".git", "node_modules", ".venv", "venv", "__pycache__"]);
+  const ignored = new Set([".git", ".plugin-eval", "node_modules", ".venv", "venv", "__pycache__"]);
 
   async function visit(currentPath) {
     const entries = await fs.readdir(currentPath, { withFileTypes: true });
