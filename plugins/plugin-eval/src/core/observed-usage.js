@@ -93,7 +93,7 @@ function normalizeSnapshot(candidate, sourcePath, index) {
   const usage = extracted.usage || {};
   const inputTokens = toNumber(usage.input_tokens);
   const outputTokens = toNumber(usage.output_tokens);
-  const totalTokens = toNumber(usage.total_tokens) ?? ((inputTokens || 0) + (outputTokens || 0));
+  const reportedTotalTokens = toNumber(usage.total_tokens);
   const cachedTokens =
     toNumber(usage.input_token_details?.cached_tokens) ??
     toNumber(usage.cached_tokens) ??
@@ -103,10 +103,11 @@ function normalizeSnapshot(candidate, sourcePath, index) {
     toNumber(usage.reasoning_tokens) ??
     0;
 
-  if (inputTokens === null && outputTokens === null && totalTokens === null) {
+  if (inputTokens === null && outputTokens === null && reportedTotalTokens === null) {
     return null;
   }
 
+  const totalTokens = reportedTotalTokens ?? ((inputTokens || 0) + (outputTokens || 0));
   return {
     id: extracted.responseId || `${path.basename(sourcePath)}#${index + 1}`,
     label: extracted.label || null,
