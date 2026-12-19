@@ -36,6 +36,20 @@ async function writeSkillFixture(rootPath, { description, bodyLines }) {
   );
 }
 
+async function analyzeSkillLinks(t, lines) {
+  const tempDir = await makeTempDir("plugin-eval-links");
+  t.after(() => fs.rm(tempDir, { recursive: true, force: true }));
+  await writeSkillFixture(tempDir, { description: "Use when checking links.", bodyLines: 0 });
+  await fs.appendFile(path.join(tempDir, "SKILL.md"), lines.join("\n"));
+
+  const { checks, metrics, artifacts } = await analyzePath(tempDir);
+  return {
+    broken: checks.find((check) => check.id === "broken-relative-links")?.evidence,
+    count: metrics.find((metric) => metric.id === "relative_link_count").value,
+    links: artifacts.find((artifact) => artifact.id === "skill-link-inventory").data.links,
+  };
+}
+
 async function writeBlockScalarSkillFixture(rootPath, { style = ">", descriptionLines, bodyLines = 3 }) {
   await fs.mkdir(rootPath, { recursive: true });
   const description = descriptionLines.map((line) => `  ${line}`).join("\n");
@@ -181,6 +195,75 @@ test("analyze minimal skill and render markdown/html", async () => {
   assert.match(html, /Risk Assessment/);
   assert.match(html, /Use From Codex Chat/);
   assert.match(html, /Quick local entrypoint/);
+});
+
+test("skill links exclude fenced and inline code examples", async (t) => {
+  const result = await analyzeSkillLinks(t, [
+    "[`SKILL.md`](SKILL.md)",
+    "```markdown",
+    "[example](backtick.md)",
+    "```",
+    "~~~md",
+    "[example](tilde.md)",
+    "~~~",
+    "Use `[example](inline.md)` or [real](missing.md).",
+  ]);
+
+  assert.deepEqual(result, {
+    broken: ["missing.md"],
+    count: 2,
+    links: ["SKILL.md", "missing.md"],
+  });
+});
+
+test("skill links resume only after a matching fence of sufficient length", async (t) => {
+  const result = await analyzeSkillLinks(t, [
+    "  ~~~~markdown",
+    "```",
+    "~~~",
+    "~~~~ still code",
+    "[example](inside.md)",
+    " ~~~~~",
+    "[real](after.md)",
+    "```",
+    "[example](unclosed.md)",
+  ]);
+
+  assert.deepEqual(result, { broken: ["after.md"], count: 1, links: ["after.md"] });
+});
+
+test("skill links resume after a fenced example in a list item", async (t) => {
+  const result = await analyzeSkillLinks(t, ["- ~~~md", "  [example](example.md)", "  ~~~", "", "[real](missing.md)"]);
+  assert.deepEqual(result, { broken: ["missing.md"], count: 1, links: ["missing.md"] });
+});
+
+test("skill links survive unmatched backticks in headings and separate list items", async (t) => {
+  const result = await analyzeSkillLinks(t, [
+    "## Heading `", "[real](missing.md) and `code`", "",
+    "- Unmatched `", "- [real](item.md) and `code`",
+  ]);
+  const links = ["missing.md", "item.md"];
+  assert.deepEqual(result, { broken: links, count: 2, links });
+});
+
+test("skill links survive unmatched backticks and code in link labels", async (t) => {
+  const result = await analyzeSkillLinks(t, [
+    "An unmatched ` before [real](before.md).",
+    "",
+    "``Example with a ` and [example](nested.md)`` [`real`](after.md)",
+    "\\`[real](escaped.md)\\`",
+  ]);
+
+  assert.deepEqual(result.broken, ["before.md", "after.md", "escaped.md"]);
+});
+
+test("skill links ignore example-only spans across a soft line break", async (t) => {
+  const result = await analyzeSkillLinks(t, [
+    "Use ``a literal ` and",
+    "[example](multiline.md)`` or `[example](inline.md)`.",
+  ]);
+
+  assert.deepEqual(result, { broken: undefined, count: 0, links: [] });
 });
 
 test("flags oversized descriptions and bloated SKILL.md files", async () => {

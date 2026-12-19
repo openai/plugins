@@ -20,6 +20,47 @@ function countCodeFences(markdown) {
   return (markdown.match(/```/g) || []).length / 2;
 }
 
+function maskCodeExamples(lines) {
+  const prose = [];
+  const listMarker = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]+|$)/;
+  let fence = null;
+  for (const line of lines) {
+    if (fence?.indent && !line.startsWith(fence.indent) && line.trim()) {
+      fence = null;
+    }
+    // A list marker on the opening line becomes indentation on the closing line.
+    const prefix = fence?.indent ?? listMarker.exec(line)?.[0] ?? "";
+    const content = line.slice(prefix.length);
+    const [, marker, rest] = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(content) || [];
+    if (fence) {
+      if (marker?.startsWith(fence.marker) && /^[ \t]*$/.test(rest)) {
+        fence = null;
+      }
+    } else if (marker && (marker[0] === "~" || !rest.includes("`"))) {
+      fence = { marker, indent: " ".repeat(prefix.length) };
+      prose.push("");
+    } else {
+      const heading = /^ {0,3}#{1,6}(?:[ \t]|$)/.test(content);
+      if (prefix || heading) {
+        prose.push("");
+      }
+      prose.push(line);
+      if (heading) {
+        prose.push("");
+      }
+    }
+  }
+
+  // Pair whole backtick runs of equal length within a paragraph. Mask only
+  // brackets so a real link can still have a code span as its label.
+  const codeSpan = /(?<![\\`])(`+)(?!`).*?(?<!`)\1(?!`)/gs;
+  return prose
+    .join("\n")
+    .split(/\n[ \t]*\n/)
+    .map((paragraph) => paragraph.replace(codeSpan, (span) => span.replace(/[[\]]/g, " ")))
+    .join("\n\n");
+}
+
 function findRelativeLinks(markdown) {
   return [...markdown.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)]
     .map((match) => match[1])
@@ -66,7 +107,7 @@ export async function evaluateSkill(skillRoot, options = {}) {
   const content = await readText(skillPath);
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   const parsed = parseFrontmatter(content);
-  const relativeLinks = findRelativeLinks(content);
+  const relativeLinks = findRelativeLinks(maskCodeExamples(lines));
   const supportFiles = (await walkFiles(skillRoot)).filter((filePath) => filePath !== skillPath);
 
   if (parsed.errors.length > 0) {
