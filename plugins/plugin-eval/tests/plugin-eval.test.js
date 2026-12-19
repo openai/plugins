@@ -232,6 +232,20 @@ test("skill links resume only after a matching fence of sufficient length", asyn
   assert.deepEqual(result, { broken: ["after.md"], count: 1, links: ["after.md"] });
 });
 
+test("skill links resume after a fenced example in a list item", async (t) => {
+  const result = await analyzeSkillLinks(t, ["- ~~~md", "  [example](example.md)", "  ~~~", "", "[real](missing.md)"]);
+  assert.deepEqual(result, { broken: ["missing.md"], count: 1, links: ["missing.md"] });
+});
+
+test("skill links survive unmatched backticks in headings and separate list items", async (t) => {
+  const result = await analyzeSkillLinks(t, [
+    "## Heading `", "[real](missing.md) and `code`", "",
+    "- Unmatched `", "- [real](item.md) and `code`",
+  ]);
+  const links = ["missing.md", "item.md"];
+  assert.deepEqual(result, { broken: links, count: 2, links });
+});
+
 test("skill links survive unmatched backticks and code in link labels", async (t) => {
   const result = await analyzeSkillLinks(t, [
     "An unmatched ` before [real](before.md).",
