@@ -35,7 +35,7 @@
     "displayName": "User Intuition",
     "shortDescription": "AI-moderated user interviews",
     "longDescription": "Use User Intuition when a task needs to hear from real people about why: why they buy, switch, churn, or how they react to a concept or prototype. It recruits vetted participants and runs the interview in one step, and every finding is cited to a quote.\n\nUser Intuition runs qualitative research with real people: AI-moderated in-depth interviews, concept and prototype tests. The moderator goes deep. Each 20–30 minute interview ladders five to seven levels on a published methodology.\n\nRecruit from a 4M+ vetted consumer panel and interview them in one step, or interview your own customers, by voice, video or chat in 80+ languages.\n\nQuality is built in. Our team reviews a video identity interview with every panelist, every interview is screened for fraud, and you only pay for interviews that pass. SOC 2 Type II and GDPR compliant, HIPAA-enabled with a BAA on request.\n\nAI agents can run it all through MCP, the REST API or the CLI, with a sandbox. You approve the quote before anything launches.\n\nEvery finding is cited to a verbatim quote, and you can ask across all your past studies for a cited answer.\n\nFlat $30 per quality voice interview, $60 with panel recruitment, no monthly fee. 500+ research teams.",
-    "developerName": "User Intuition",
+    "developerName": "User Intuition Inc",
     "category": "Education & Research",
     "capabilities": [
       "Interactive",
