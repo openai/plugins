@@ -9,6 +9,8 @@ Use only the `daybreak-api-local` MCP server for the Codex Security tools in thi
 
 Determine whether each supplied finding has a supported attacker path, what impact it has, and whether it is reportable. Before creating or retaining files, read `../../references/artifact-storage.md`.
 
+If your reader opens one skill at a time, use `$defense-factory:security-references` for plugin files outside this skill.
+
 ## Establish the attack path
 
 Use the supplied candidates, target, threat model or security policy, and context. Preserve input paths and the per-scan model when running a scan phase. State material assumptions, and identify a missing required input when its absence prevents a meaningful assessment.

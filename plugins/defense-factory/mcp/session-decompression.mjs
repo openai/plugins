@@ -774,10 +774,38 @@ function decodeFrames(emit) {
   let decoder;
   let checksum;
   let lastBlock;
+  let bytesLeft;
+  let prefix;
+  let needed = 0;
+  function push(bytes, final) {
+    if (!decoder) return;
+    if (prefix) {
+      needed -= bytes.length;
+      if (needed > 0 && !final) {
+        prefix = Buffer.concat([prefix, bytes]);
+        return;
+      }
+      decoder.push(prefix);
+      prefix = void 0;
+    }
+    decoder.push(bytes, final);
+  }
+  function finishFrame() {
+    if (bytesLeft !== void 0 && bytesLeft !== 0n)
+      throw new Error("Zstandard frame content size mismatch");
+    if (lastBlock) emit(lastBlock);
+    lastBlock = void 0;
+    decoder = void 0;
+  }
   function decoded(data) {
     if (!data.length) return;
+    if (bytesLeft !== void 0) {
+      bytesLeft -= BigInt(data.length);
+      if (bytesLeft < 0n)
+        throw new Error("Zstandard frame content size mismatch");
+    }
     checksum?.update(data);
-    if (next === "checksum") {
+    if (next === "checksum" || next === "frame" && !remaining) {
       if (lastBlock) emit(lastBlock);
       lastBlock = data;
     } else emit(data);
@@ -788,7 +816,9 @@ function decodeFrames(emit) {
       if (remaining) {
         const size = Math.min(remaining, input.length);
         remaining -= size;
-        decoder?.push(input.subarray(0, size), !remaining && next === "frame");
+        const end = !remaining && next === "frame";
+        push(input.subarray(0, size), end);
+        if (decoder && end) finishFrame();
         input = input.subarray(size);
       } else if (next === "frame") {
         if (input.length < 5) break;
@@ -796,7 +826,6 @@ function decodeFrames(emit) {
         if (magic >>> 4 === 25481893) {
           if (input.length < 8) break;
           remaining = 8 + input.readUInt32LE(4);
-          decoder = void 0;
           continue;
         }
         if (magic !== 4247762216) throw new Error("invalid zstd data");
@@ -805,9 +834,25 @@ function decodeFrames(emit) {
         const sizeFlag = descriptor >> 6;
         const sizeBytes = sizeFlag ? 1 << sizeFlag : Number(singleSegment);
         const dictionaryBytes = [0, 1, 2, 4][descriptor & 3];
-        remaining = (singleSegment ? 5 : 6) + dictionaryBytes + sizeBytes;
-        checksum = descriptor & 4 ? createZstdChecksum() : void 0;
+        const offset = (singleSegment ? 5 : 6) + dictionaryBytes;
+        const length = offset + sizeBytes;
+        if (input.length < length) break;
+        if (sizeBytes === 8) bytesLeft = input.readBigUInt64LE(offset);
+        else if (sizeBytes) {
+          const bias = sizeBytes === 2 ? 256 : 0;
+          bytesLeft = BigInt(input.readUIntLE(offset, sizeBytes) + bias);
+        } else bytesLeft = void 0;
         decoder = new Decompress(decoded);
+        if (singleSegment && bytesLeft !== void 0 && bytesLeft < 131072n) {
+          const header = Buffer.alloc(Math.max(length, offset + 4));
+          input.copy(header, 0, 0, offset);
+          if (sizeBytes < 4) header[4] = descriptor & 63 | 128;
+          header.writeUInt32LE(Number(bytesLeft) + 1, offset);
+          prefix = header;
+          needed = 18 - length;
+        } else decoder.push(input.subarray(0, length));
+        input = input.subarray(length);
+        checksum = descriptor & 4 ? createZstdChecksum() : void 0;
         next = "block";
       } else if (next === "block") {
         if (input.length < 3) break;
@@ -818,11 +863,10 @@ function decodeFrames(emit) {
         if (header & 1) next = checksum ? "checksum" : "frame";
       } else {
         if (input.length < 4) break;
-        decoder.push(input.subarray(0, 4), true);
+        push(input.subarray(0, 4), true);
         if (checksum.digest() !== input.readUInt32LE())
           throw new Error("Zstandard frame checksum mismatch");
-        if (lastBlock) emit(lastBlock);
-        lastBlock = void 0;
+        finishFrame();
         input = input.subarray(4);
         next = "frame";
       }
@@ -831,7 +875,7 @@ function decodeFrames(emit) {
       if (decoder) {
         decoder.ondata = () => {
         };
-        decoder.push(input, true);
+        push(input, true);
       }
       throw new Error("unexpected EOF");
     }
