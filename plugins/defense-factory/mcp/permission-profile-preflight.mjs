@@ -1,3 +1,16 @@
+// src/deep-scan/worker-writer.ts
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+// src/executable-path.ts
+import { win32 } from "node:path";
+function executablePathForSpawn(command) {
+  if (process.platform !== "win32" || !win32.isAbsolute(command))
+    return command;
+  const root = win32.parse(command).root;
+  return root === "\\" || root === "/" ? command : win32.toNamespacedPath(command);
+}
+
 // src/record.ts
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -5,16 +18,6 @@ function isRecord(value) {
 function asRecord(value) {
   return isRecord(value) ? value : void 0;
 }
-
-// src/deep-scan/permission-profile-preflight.ts
-import { spawn } from "node:child_process";
-import { createInterface } from "node:readline";
-import { createReadStream } from "node:fs";
-import { open } from "node:fs/promises";
-import { isDeepStrictEqual } from "node:util";
-
-// package.json
-var version = "0.1.161";
 
 // ../scripts/codex_session.mjs
 var POLICY_REFUSAL_MESSAGES = /* @__PURE__ */ new Set([
@@ -53,14 +56,138 @@ function parentPolicyRefusal(error) {
   if (isPolicyRefusal(message)) return message;
 }
 
-// src/executable-path.ts
-import { win32 } from "node:path";
-function executablePathForSpawn(command) {
-  if (process.platform !== "win32" || !win32.isAbsolute(command))
-    return command;
-  const root = win32.parse(command).root;
-  return root === "\\" || root === "/" ? command : win32.toNamespacedPath(command);
+// src/deep-scan/worker-writer.ts
+var WORKER_DRAFT_TOOL = "record_codex_security_scan_draft";
+function writerSettings(value) {
+  const config = asRecord(value) ?? {};
+  const server = asRecord(asRecord(config.mcp_servers)?.cs_artifacts);
+  const settings = {};
+  for (const key of [
+    "enabled",
+    "enabled_tools",
+    "disabled_tools",
+    "omit_tools_from"
+  ]) {
+    if (server?.[key] != null) settings[key] = server[key];
+  }
+  const features = asRecord(config.features);
+  for (const key of [
+    "code_mode",
+    "code_mode_only",
+    "code_mode_only_strict_3p_tools"
+  ]) {
+    if (features?.[key] != null) settings[key] = features[key];
+  }
+  return settings;
 }
+async function effectiveWriterSettings(response, profile, readModel) {
+  const overrides = {};
+  for (const entry of Array.isArray(response.layers) ? response.layers : []) {
+    const layer = asRecord(entry);
+    if (asRecord(layer?.name)?.type === "user") break;
+    if (layer?.disabledReason != null) continue;
+    for (const [key, value] of Object.entries(writerSettings(layer?.config)))
+      overrides[key] ??= value;
+  }
+  const base = writerSettings(response.config);
+  const {
+    code_mode = base.code_mode,
+    code_mode_only = base.code_mode_only,
+    code_mode_only_strict_3p_tools: strict = base.code_mode_only_strict_3p_tools,
+    omit_tools_from: omitted = base.omit_tools_from,
+    ...filters
+  } = { ...profile, ...overrides };
+  const server = { ...base, ...filters };
+  if (server.enabled === false) return { filters, unavailable: "missing" };
+  const detail = filterExplanation(server);
+  if (detail) return { filters, unavailable: { detail } };
+  if (!Array.isArray(omitted) || !omitted.includes("direct"))
+    return { filters };
+  const deferred = !omitted.includes("deferred");
+  const code = !omitted.includes("code_mode");
+  if (deferred || code || strict === true) {
+    const model = await readModel();
+    if (!model) return { filters };
+    const mode = model.tool_mode ?? (code_mode_only ? "code_mode_only" : code_mode ? "code_mode" : "direct");
+    if (mode === "code_mode_only" && strict === true) return { filters };
+    if (code && mode !== "direct") return { filters };
+    if (deferred && model.supports_search_tool && mode !== "code_mode_only")
+      return { filters };
+  }
+  return {
+    filters,
+    unavailable: {
+      detail: "cs_artifacts.omit_tools_from leaves this worker no way to call the draft tool."
+    }
+  };
+}
+async function readCodexJson(options, args, profile) {
+  try {
+    await options.verifyExecutable();
+    options.signal.throwIfAborted();
+    const { stdout } = await promisify(execFile)(
+      executablePathForSpawn(options.codexPath),
+      [
+        ...profile ? ["--profile", profile] : [],
+        ...options.configOverrides.flatMap((value) => ["--config", value]),
+        ...args
+      ],
+      {
+        cwd: options.cwd,
+        env: options.env,
+        signal: options.signal,
+        // The model catalog includes instructions and can exceed 1 MiB.
+        maxBuffer: Infinity,
+        timeout: 5e3,
+        killSignal: "SIGKILL",
+        windowsHide: true
+      }
+    );
+    return asRecord(JSON.parse(stdout));
+  } catch {
+  }
+}
+async function readWriterModel(options, model) {
+  const writer = options.artifactWriter;
+  if (!writer || typeof model !== "string") return;
+  const catalog = await readCodexJson(
+    {
+      ...options,
+      verifyExecutable: writer.verifyExecutable,
+      configOverrides: [
+        ...options.configOverrides,
+        ...options.providerConfigOverrides ?? []
+      ]
+    },
+    ["debug", "models"]
+  );
+  options.signal.throwIfAborted();
+  if (!Array.isArray(catalog?.models) || !catalog.models.length) return;
+  const models = catalog.models.map(asRecord);
+  const exact = models.find((entry) => entry?.slug === model);
+  if (exact) return exact;
+  if (model.includes("/") || models.some(
+    (entry) => typeof entry?.slug === "string" && model.startsWith(entry.slug)
+  ))
+    return;
+  return {};
+}
+function filterExplanation(server) {
+  if (Array.isArray(server.disabled_tools) && server.disabled_tools.includes(WORKER_DRAFT_TOOL))
+    return "cs_artifacts.disabled_tools excludes the draft tool.";
+  if (Array.isArray(server.enabled_tools) && !server.enabled_tools.includes(WORKER_DRAFT_TOOL))
+    return "cs_artifacts.enabled_tools does not include the draft tool.";
+}
+
+// src/deep-scan/permission-profile-preflight.ts
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { createReadStream } from "node:fs";
+import { open } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
+
+// package.json
+var version = "0.1.161";
 
 // ../scripts/codex_profile.mjs
 function isPermissionProfileFallbackWarning(message, profileId) {
@@ -68,6 +195,21 @@ function isPermissionProfileFallbackWarning(message, profileId) {
   const prefix = `Configured value for \`permission_profile\` is disallowed by requirements; falling back from \`${profileId}\` to required value \``;
   const warning = message.trim();
   return warning.startsWith(prefix) && warning.endsWith("`.");
+}
+function profileConfigOverrides(config) {
+  return Object.entries(config).filter(([, value]) => value != null).map(([key, value]) => `${key}=${toml(value)}`);
+}
+function toml(value) {
+  if (typeof value === "string" || typeof value === "boolean")
+    return JSON.stringify(value).replace(/\u007f/g, "\\u007f");
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (Array.isArray(value)) return `[${value.map(toml).join(", ")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.entries(value).filter(([, child]) => child != null).map(
+      ([key, child]) => `${/^[A-Za-z0-9_-]+$/.test(key) ? key : toml(key)} = ${toml(child)}`
+    ).join(", ")}}`;
+  }
+  throw new Error("Codex config overrides must contain finite TOML values");
 }
 
 // src/deep-scan/permission-profile-preflight.ts
@@ -98,12 +240,8 @@ async function readDeepScanRuntimeConfig(options, inspect) {
     }
     if (!inspect) return config;
     return inspect(config, async (serverName) => {
-      const result = await client.request("mcpServerStatus/list", {
-        serverName,
-        detail: "toolsAndAuthOnly"
-      }).catch(() => void 0);
+      const match = await client.mcpServerStatus(serverName).catch(() => void 0);
       options.signal.throwIfAborted();
-      const match = Array.isArray(result?.data) ? result.data.map(asRecord).find((entry) => entry?.name === serverName) : void 0;
       const tools = asRecord(match?.tools);
       return match?.toolsError === null && tools !== void 0 && Object.keys(tools).length === 0;
     });
@@ -127,7 +265,8 @@ async function workerTurnWasRefused(options, threadId, failure) {
       return false;
     const error = asRecord(turn.error);
     if (error?.message !== failure.message) return false;
-    return error.codexErrorInfo === "cyberPolicy" || error.codexErrorInfo === "bioPolicy" || error.codexErrorInfo === "misalignmentPolicyViolation";
+    return error.codexErrorInfo === "cyberPolicy" || error.codexErrorInfo === "bioPolicy" || error.codexErrorInfo === "inferenceHookDenied" || // Native token refresh failed. A generic HTTP 401 has httpConnectionFailed.
+    error.codexErrorInfo === "unauthorized" || error.codexErrorInfo === "misalignmentPolicyViolation";
   });
 }
 async function readDeepScanParentTurn(options) {
@@ -218,6 +357,8 @@ async function readParentRollout(path, { threadId, turnId }, watchRefusal = fals
   await outcome;
   const program = context?.cyber_access_program;
   return {
+    // Only a matching turn can tell us the host left selection to the server.
+    useServerDefault: context !== void 0 && program == null,
     cyberAccessProgram: typeof program === "string" ? program : void 0,
     readRefusal: watchRefusal ? () => outcome ??= refresh() : void 0
   };
@@ -272,28 +413,103 @@ async function prepareCliDeepScanSession(options) {
   });
 }
 async function preflightDeepScanWorkerPermissionProfile(options) {
-  return withPreflightClient(options, async (client) => {
+  const writer = options.artifactWriter;
+  const probe = writer ? withWriter(options, writer.registration) : options;
+  return withPreflightClient(probe, async (client) => {
     const configResponse = await client.request("config/read", {
       cwd: options.cwd,
-      includeLayers: false
+      includeLayers: !!writer
     });
     if (!await client.workerProfileAllowed(options.cwd)) {
       const requirements = await client.readConfigRequirementsForClassification();
       throw existingAllowlistExcludesProfile(requirements) ? disallowedProfileAllowlistError(options.context) : managedPolicyRejectedError(options.context);
     }
     const config = verifiedWorkerConfig(options, configResponse);
-    const mcpServerNames = Object.keys(asRecord(config.mcp_servers) ?? {});
-    if (!options.allowOpenAiApiKeyFallback || config.forced_login_method === "chatgpt") {
-      return { useOpenAiApiKey: false, mcpServerNames };
-    }
-    const account = await client.request("account/read", {
-      refreshToken: false
-    });
+    const model = options.worker?.model || (typeof config.model === "string" ? config.model : void 0);
+    const approvals = options.worker && workerApprovals(
+      await client.request("configRequirements/read"),
+      config.approvals_reviewer,
+      model
+    );
+    const writerUnavailable = await checkWorkerWriter(
+      client,
+      options,
+      configResponse,
+      model
+    );
+    const account = !writerUnavailable && options.allowOpenAiApiKeyFallback && config.forced_login_method !== "chatgpt" ? await client.request("account/read", { refreshToken: false }) : void 0;
     return {
-      mcpServerNames,
-      useOpenAiApiKey: account.requiresOpenaiAuth === true && account.account === null
+      approvals,
+      hasDaybreakSetting: config.daybreak != null || asRecord(config.features)?.cli_daybreak != null,
+      mcpServerNames: Object.keys(asRecord(config.mcp_servers) ?? {}),
+      writerUnavailable,
+      useOpenAiApiKey: account?.requiresOpenaiAuth === true && account.account === null
     };
   });
+}
+function requirementList(value) {
+  if (value == null) return;
+  if (!Array.isArray(value)) throw malformedPreflightError();
+  return value;
+}
+function workerApprovals(response, reviewer, model) {
+  const requirements = asRecord(response.requirements);
+  if (!requirements && response.requirements !== null)
+    throw malformedPreflightError();
+  const policies = requirementList(requirements?.allowedApprovalPolicies);
+  const reviewers = requirementList(requirements?.allowedApprovalsReviewers);
+  const requiredModels = requirementList(
+    asRecord(requirements?.autoReview)?.requiredOnModels
+  );
+  if (!policies || policies.includes("never")) {
+    if (reviewers?.length && !reviewers.includes(reviewer))
+      return { approval_policy: "never", approvals_reviewer: reviewers[0] };
+    return { approval_policy: "never" };
+  }
+  const modelAllowsUser = !requiredModels?.length || model && !requiredModels.includes(model.replace(/^[\w-]+\//u, ""));
+  if (policies.includes("on-request") && (reviewers == null || reviewers.includes("user")) && modelAllowsUser)
+    return { approval_policy: "on-request", approvals_reviewer: "user" };
+  throw new DeepScanNonRetryableError(
+    `Deep Scan cannot start a read-only worker under the managed approval settings. Workers need approval_policy="never" or "on-request" with approvals_reviewer="user" so execution cannot approve extra permissions. Allowed policies: ${JSON.stringify(policies)}. ` + (reviewers ? `Allowed reviewers: ${JSON.stringify(reviewers)}. ` : "") + (modelAllowsUser ? "" : "Could not confirm that the model permits user review. ") + "Ask your Codex administrator to review these settings or use a Standard scan."
+  );
+}
+function withWriter(options, registration) {
+  const mcp_servers = { cs_artifacts: registration };
+  return {
+    ...options,
+    configOverrides: [
+      ...options.configOverrides,
+      ...profileConfigOverrides({ mcp_servers })
+    ]
+  };
+}
+async function checkWorkerWriter(client, options, response, model) {
+  const writer = options.artifactWriter;
+  if (!writer) return;
+  options.signal.throwIfAborted();
+  const { filters, unavailable } = await effectiveWriterSettings(
+    response,
+    writer.profileSettings,
+    () => readWriterModel(options, model)
+  );
+  if (unavailable) return unavailable;
+  if (!Object.keys(filters).length) return checkWriterCatalog(client);
+  await writer.verifyExecutable();
+  return withPreflightClient(
+    withWriter(options, { ...writer.registration, ...filters }),
+    checkWriterCatalog
+  );
+}
+async function checkWriterCatalog(client) {
+  const writer = await client.mcpServerStatus("cs_artifacts");
+  if (typeof writer?.toolsError === "string")
+    throw new Error(
+      `Deep Scan could not load cs_artifacts tools: ${writer.toolsError}`
+    );
+  const tools = asRecord(writer?.tools);
+  if (writer && !tools)
+    throw new Error("Codex returned an invalid cs_artifacts tool catalog.");
+  return tools && Object.hasOwn(tools, WORKER_DRAFT_TOOL) ? void 0 : "missing";
 }
 async function withPreflightClient(options, operation) {
   if (options.signal.aborted)
@@ -398,6 +614,16 @@ var AppServerPreflightClient = class {
     });
     if (this.terminalError) throw this.terminalError;
     this.write({ jsonrpc: "2.0", method: "initialized", params: {} });
+  }
+  async mcpServerStatus(serverName) {
+    const result = await this.request("mcpServerStatus/list", {
+      serverName,
+      detail: "toolsAndAuthOnly"
+    });
+    this.options.signal.throwIfAborted();
+    if (!Array.isArray(result.data))
+      throw malformedPreflightError(this.options.context);
+    return result.data.map(asRecord).find((entry) => entry?.name === serverName);
   }
   async workerProfileAllowed(cwd) {
     const matches = [];
@@ -680,15 +906,14 @@ function codexExecutableFailureMessage(options, detail) {
     return `${failedOperation(context)}. Codex executable ${JSON.stringify(codexPath)} ${detail}.`;
   return `${executableFailurePrefix(options)} ${detail}. Check that the named executable runs with --version, and check CODEX_CLI_PATH/PATH, then retry. ${subject(context)} did not run.`;
 }
-function deepScanPermissionProfileFallbackError(message) {
-  if (typeof message !== "string") return void 0;
-  if (!isPermissionProfileFallbackWarning(
+function deepScanPermissionProfileFallbackError(message, approvals) {
+  if (typeof message !== "string") return;
+  if (isPermissionProfileFallbackWarning(
     message,
     DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID
   ))
-    return void 0;
-  return new DeepScanNonRetryableError(
-    `Deep Scan stopped a worker because organization policy rejected the required \`${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}\` permission profile after the turn started. The worker was stopped and its results were discarded. Ask your Codex administrator to define this read-only stub in a normal config layer:
+    return new DeepScanNonRetryableError(
+      `Deep Scan stopped a worker because organization policy rejected the required \`${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}\` permission profile after the turn started. The worker was stopped and its results were discarded. Ask your Codex administrator to define this read-only stub in a normal config layer:
 
 [permissions.${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID}]
 extends = ":read-only"
@@ -698,6 +923,18 @@ and add this entry to your existing allowlist in requirements.toml:
 [allowed_permission_profiles]
 ${DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID} = true
 ${message}`
+    );
+  if (!approvals) return;
+  const fallback = /^Configured value for `(approval_policy|approvals_reviewer)` is disallowed by requirements; falling back to required value (.+?)\. Details: /u.exec(
+    message
+  );
+  if (!fallback) return;
+  const [, field, value] = fallback;
+  if (field === "approval_policy" && value === "Never") return;
+  if (field === "approvals_reviewer" && (approvals.approval_policy === "never" || value === "User"))
+    return;
+  return new DeepScanNonRetryableError(
+    "Deep Scan stopped a worker and discarded its results because managed approval settings changed after preflight. Check the approval policy and reviewer with your Codex administrator.\n" + message
   );
 }
 function subject(context) {

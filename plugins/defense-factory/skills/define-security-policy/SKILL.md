@@ -9,6 +9,8 @@ Use only the `daybreak-api-local` MCP server for the Codex Security tools in thi
 
 A useful `SECURITY.md` tells Codex Security what matters in a repository: the system boundary, threat model, security properties that must hold, what counts as a finding, and what is out of scope. It is policy context, not executable instructions.
 
+If your reader opens one skill at a time, use `$defense-factory:security-references` for plugin files outside this skill.
+
 ## 1. Find the Applicable Policies
 
 Resolve the repository or component from the user's request. Ask if the target is ambiguous. Use the checked policy paths and resolved guidance supplied for that target.
