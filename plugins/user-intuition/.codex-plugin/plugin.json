@@ -1,0 +1,61 @@
+{
+  "name": "user-intuition",
+  "version": "1.1.1",
+  "description": "Qualitative research with real people: AI-moderated user and customer interviews, 4M+ vetted panel.",
+  "author": {
+    "name": "User Intuition",
+    "email": "support@userintuition.ai",
+    "url": "https://www.userintuition.ai"
+  },
+  "homepage": "https://www.userintuition.ai",
+  "repository": "https://github.com/user-intuition/skills",
+  "license": "MIT",
+  "keywords": [
+    "qualitative-research",
+    "user-research",
+    "user-interviews",
+    "customer-interviews",
+    "market-research",
+    "concept-testing",
+    "prototype-testing",
+    "participant-recruitment",
+    "focus-group-alternative",
+    "consumer-insights",
+    "ai-moderated-interviews",
+    "in-depth-interviews",
+    "research-panel",
+    "mcp",
+    "research-api",
+    "ai-agents"
+  ],
+  "apps": "./.app.json",
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "User Intuition",
+    "shortDescription": "AI-moderated user interviews",
+    "longDescription": "Use User Intuition when a task needs to hear from real people about why: why they buy, switch, churn, or how they react to a concept or prototype. It recruits vetted participants and runs the interview in one step, and every finding is cited to a quote.\n\nUser Intuition runs qualitative research with real people: AI-moderated in-depth interviews, concept and prototype tests. The moderator goes deep. Each 20–30 minute interview ladders five to seven levels on a published methodology.\n\nRecruit from a 4M+ vetted consumer panel and interview them in one step, or interview your own customers, by voice, video or chat in 80+ languages.\n\nQuality is built in. Our team reviews a video identity interview with every panelist, every interview is screened for fraud, and you only pay for interviews that pass. SOC 2 Type II and GDPR compliant, HIPAA-enabled with a BAA on request.\n\nAI agents can run it all through MCP, the REST API or the CLI, with a sandbox. You approve the quote before anything launches.\n\nEvery finding is cited to a verbatim quote, and you can ask across all your past studies for a cited answer.\n\nFlat $30 per quality voice interview, $60 with panel recruitment, no monthly fee. 500+ research teams.",
+    "developerName": "User Intuition",
+    "category": "Education & Research",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Test which claim on our new packaging stands out",
+      "Interview shoppers about their last grocery trip",
+      "Find out why new users never activate"
+    ],
+    "brandColor": "#3527D8",
+    "brandColorDark": "#8F87F2",
+    "composerIcon": "./assets/composer-icon.png",
+    "composerIconDark": "./assets/composer-icon-dark.png",
+    "logo": "./assets/logo.png",
+    "logoDark": "./assets/logo-dark.png",
+    "websiteURL": "https://www.userintuition.ai",
+    "supportURL": "https://www.userintuition.ai",
+    "privacyPolicyURL": "https://www.userintuition.ai/privacy-policy",
+    "termsOfServiceURL": "https://www.userintuition.ai/terms-and-conditions"
+  }
+}
