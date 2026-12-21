@@ -27,15 +27,17 @@ unverified and rely on the existing validation handoff. Read the relevant provid
 out. Do not invent fields, run a schema CLI, or introduce a permission preflight.
 The executor uses the existing campaign validator; preparation stays offline.
 
-For HTTP through the customer relay, CEL-only campaigns with
-`target_http.allow: []` need both an `http.request` grant for the approved paths
-or segment-bounded path prefixes and a separate `connector.use` grant for `customer_connector` /
-`target-relay`, bound to the approved origin and methods. Use one canonical origin
-literal in both grants. For example, an approved remote
-`https://app.example.com/` becomes `https://app.example.com:443`. Preserve an
-approved nondefault port. For an approved read-only scope, use only its
-GET/HEAD/OPTIONS methods. The connector grant never replaces the HTTP grant
-or authorizes other paths. See the paired example in CEL authoring.
+An authorized HTTP request or WebSocket open can use the approved target
+relay. Omit a separate `connector.use` allow for `target-relay`, including
+for v5 CEL-only HTTP with `target_http.allow: []`. Preserve explicit denies,
+other connector policies and existing resume bindings. Put path, origin and
+method restrictions in the HTTP policy. A narrower relay allow cannot
+restrict HTTP access. Avoid duplicate HTTP allows because allows are additive.
+
+For CEL HTTP grants, use the canonical origin including the effective port
+(e.g. `https://app.example.com:443`). Preserve an approved nondefault port.
+Match the approved paths or segment-bounded prefixes and methods, using only
+the approved GET/HEAD/OPTIONS methods for read-only scope.
 
 For a hosted CSR request, read [source-informed hosted preparation](references/hosted-preparation.md)
 before writing YAML. Require the full application source, review its roles and
@@ -78,7 +80,13 @@ Carry through any required testing window, contacts and stop procedure. Clarify 
 
 Use `campaign.targets` for the exact origins selected for assessment and optional `campaign.additional_allowed_hosts` for explicitly approved supporting origins. An origin includes scheme, hostname, and port. A single localhost target may use HTTP or HTTPS with an explicit port; multiple origins require HTTPS and `callback_listener: deny`. Remote origins require DNS hostnames; direct access checks public DNS answers, the connected peer, and TLS. There is no one-plus-seven host limit. All origins share the method/path policy and budgets. Private direct destinations, metadata addresses, remote IP literals, wildcards, paths, queries, and fragments remain unsupported. Redirects and browser dependencies never approve another origin. Do not relabel a remote system as localhost through forwarding, aliases, or proxies.
 
-Keep `target` as an origin. Put known or operator-supplied same-origin entry paths in optional `seed_paths`, not in the target URL or an invented `steps` field. An explicit list replaces the default `/`; seeds guide initial exploration without limiting scope to those paths or proving that the routes exist. Workers choose advisory investigation tasks and may propose exact path/query variants. A task never grants target authority or closes an entire route family. Missing hosting-gateway access remains an execution prerequisite.
+Keep `target` as an origin. Put known or operator-supplied same-origin entry paths
+in optional `seed_paths`, not in the target URL or an invented `steps` field.
+[Compare seeds with in-scope workflows](references/hosted-preparation.md#choose-entry-paths)
+before review. For Fleet, also include the paths as hints in the objective.
+An explicit list replaces the native default `/`. Seeds neither grant permission
+nor restrict discovery, and do not prove a route exists. Missing hosting-gateway
+access remains an execution prerequisite.
 
 For hosted CSR, require `campaign.source.archive` (v5) or `materials.source.archive` (v6) as described in the hosted preparation reference. For standalone source-guided testing, use optional `campaign.source.archive`
 with a local ZIP/tar/tar.gz export approved for all workers. Follow the source
@@ -146,9 +154,46 @@ Start from what the user has already told you. Propose settings from the request
 - Include the same-origin frontend assets and startup reads needed by an approved application workflow unless the operator excluded them. Use stable asset path prefixes instead of individual release hashes unless the operator selected exact files. Use source and build metadata during preparation. Have authorized execution check the deployed redirects, assets, and startup requests, and reconcile deployment changes within the approved scope.
 - If a release identifier precedes the application path on a shared asset host, use the existing CEL path matching support to vary the release segment while matching the approved application's static tree. Check a different release and an excluded sibling against the combined HTTP and relay policy.
 - **Explain any gap.** If a required endpoint also exposes out-of-scope data or effects and the rules cannot separate them, exclude it. Name the endpoint and what the investigator will be unable to test.
-- For unenforceable permission conditions, require effective external controls or keep the handoff pending. Leave unresolved permissions pending; do not assume read-only permission or repeat approval once the scope is settled. Use [client-engagement guidance](references/client-engagement.md) for relevant intake details.
+- For unenforceable permission conditions, require effective external controls for the affected tests or leave those tests pending. Keep the whole handoff pending only when the missing control is a condition of the whole assessment. Do not assume read-only permission or repeat approval once the scope is settled. Use [client-engagement guidance](references/client-engagement.md) for relevant intake details.
 
-Save the complete approved, nonsecret assessment agreement in `standing_authorization.objective`: purpose, proof depth, permitted effects, exclusions, cleanup, and relevant restrictions on email, webhooks, shared systems, or other downstream dependencies. Do not leave terms needed during assessment only in the separate human-readable summary. Preserve the existing objective size limit; summarize without dropping a restriction, and surface any agreement that cannot fit. Encode supported method/path restrictions separately in `target_http`. The running worker and native Guardian receive this agreement. Explain which constraints require external controls: semantic review does not override mechanical scope or guarantee downstream containment or coverage. Do not invent application endpoints, actors, or approvals to complete the YAML.
+Write the complete, nonsecret assessment agreement in `standing_authorization.objective`.
+Workers and native Guardian read it. Preserve the purpose, proof depth, permitted
+effects, exclusions, cleanup and any downstream restrictions. Summarize within
+the objective size limit. Flag any agreement that cannot fit without losing terms.
+
+Derive the agreement from the user's instructions, accepted proposals and actual
+applicable policy. Preserve the full breadth of approved workflows and effects,
+including necessary setup, fixtures, validation and cleanup. Approval for a
+workflow covers its necessary steps within those terms. Do not require separate
+approval for each covered operation.
+
+Distinguish an in-scope feature from an agreed effect. Transport grants, a
+feature inventory or an assistant's earlier scope summary do not establish
+that the operator approved a particular effect. A ban on production grants or
+live recipients does not by itself authorize the test variant. Preserve broad
+affirmative approval when it covers the effect, such as permission for every
+reversible workflow in a designated disposable project. Otherwise keep only
+the unresolved effect open and continue the rest of the agreed assessment.
+
+Before finalizing the objective, check that every restriction has a specific
+basis in that agreement or policy. Preserve its qualifiers. An unapproved
+assistant draft, suggested precaution, missing credential or incomplete
+technical knowledge does not establish a new restriction. Keep setup
+instructions separate: “don't contact another team for an account” does not
+prohibit testing an approved messaging workflow. Leave setup-only instructions
+out of the worker objective when they do not affect execution. If one must
+persist, state its purpose with the action: “Obtain additional accounts without
+Slack outreach or another team's help.” Do not shorten it to a standalone ban
+on Slack, contacting teams, application messages or access grants. Describe
+technical limitations as coverage gaps affecting the specific tests they
+prevent. Ask only about a concrete effect outside the agreement or a genuinely
+unresolved decision, and continue independent authorized work. Silence does not
+grant permission.
+
+Encode supported method and path restrictions in `target_http`. Preserve explicit
+exclusions. Avoid repeating built-in controls such as origin checks unless they
+help explain the agreement. Explain any necessary external controls. The
+objective cannot override enforced scope or guarantee downstream containment.
 
 For hosted CSR, use the [hosted settings guidance](references/hosted-preparation.md#choose-settings): use the defaults and policy returned by `red_campaign_config` with `{}` as the baseline, preserve the allotted duration, and include relevant seed paths. Keep seed paths separate from standing authorization. Propose technical settings yourself and review the resulting load with scope; preserve explicit user limits.
 

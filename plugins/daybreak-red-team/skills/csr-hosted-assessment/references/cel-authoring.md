@@ -41,23 +41,18 @@ deny-default policy with `allow: []` when CEL should be the only allow source.
 Explicit legacy denies still win. New grants create no connector bindings,
 credentials, origins, sessions, leases, budgets, RBAC, or IAM privileges.
 
-HTTP through the customer relay needs an allow for both `http.request` and
-`connector.use`. When legacy `target_http.allow` is empty, no legacy relay
-compatibility grant is added: an HTTP grant alone is denied before dispatch.
-Add a separate `connector.use` grant selecting `customer_connector` /
-`target-relay`, the exact approved origin and approved methods. For an approved
-read-only scope, restrict it to the permitted GET/HEAD/OPTIONS methods. Keep the
-HTTP grant's approved paths or segment-bounded prefixes and other conditions; connector use does not authorize
-an HTTP request on its own. Do not add a broad legacy HTTP allow to repair a
-missing relay grant.
+An approved target relay carries authorized HTTP requests and WebSocket
+opens, including CEL-only HTTP with `target_http.allow: []`. Do not add a
+`connector.use` allow for `target-relay`. A relay allow cannot authorize an
+operation or narrow a broader HTTP grant. Keep any explicit connector denies.
+Other connectors still require their own authorization.
 
-When writing either grant, use the canonical approved origin, including its
+Use the canonical approved origin in CEL expressions, including its
 numeric port and no trailing slash. For a remote target, use the normalized DNS
 hostname and the effective port (443 for HTTPS or 80 for HTTP when omitted).
 For example, `https://app.example.com` and `https://app.example.com:443/`
 both yield `https://app.example.com:443`. An explicitly approved
-`https://app.example.com:8443` keeps `:8443`. Reuse that literal in both grants
-for the same origin. CEL compares these strings exactly.
+`https://app.example.com:8443` keeps `:8443`. CEL compares these strings exactly.
 
 `http.request` covers both the destination and all header/credential
 contributions. There is no `header.attach` kind. Prefer `all()` when restricting
@@ -68,7 +63,7 @@ namespaces, and AWS account IDs are open-ended values, not invented enumerations
 Scope Kubernetes collection reads, namespace, and subresource explicitly. Signing account is not resource ownership. Only existing native AWS read
 operations are supported; S3 object reads are not part of this capability.
 
-Example authoring and correction, all within the campaign YAML:
+Example for **v5 CEL-only HTTP through the customer relay** (`allow: []`):
 
 ```yaml
 version: 5
@@ -92,18 +87,9 @@ campaign:
         request.method == "GET" &&
         request.path == "/accounts" &&
         request.header_contributions.all(h, h.name == "accept")
-    - id: account_relay
-      kind: connector.use
-      effect: allow
-      when: |
-        connector.kind == "customer_connector" &&
-        connector.id == "target-relay" &&
-        request.origin == "https://app.example.com:443" &&
-        request.method == "GET"
 ```
 
-The relay grant allows only transport admission. This example still permits only
-the GET `/accounts` request matched by its independent HTTP grant.
+This HTTP grant also permits the approved relay to carry the matching request.
 
 The executor supplies the normal complete campaign settings and materialized
 inputs, then uses the existing `lida campaign validate campaign.yaml`. It
