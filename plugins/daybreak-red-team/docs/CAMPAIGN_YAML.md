@@ -253,7 +253,7 @@ Omit the restriction to retain the existing request and browser behavior.
 
 ### 3. Add starting paths
 
-Seed paths tell workers where to begin exploring:
+Seed paths suggest where to begin exploring:
 
 ```yaml
 seed_paths:
@@ -264,7 +264,7 @@ seed_paths:
 
 Seed paths do not grant authorization. Each seed must still be permitted by `standing_authorization.target_http` when requested.
 
-You can configure at most 16 seed paths. Seeds and later work items are advisory investigation reminders. Workers may propose exact variants, release a task, and claim another without ending their session. Completing one task does not close a route family or veto other authorized requests.
+Seeds and later work items are advisory investigation reminders. Workers may propose exact variants, release a task, and claim another without ending their session. Completing one task does not close a route family or veto other authorized requests.
 
 Select assessment origins with `targets` and supporting origins with
 `additional_allowed_hosts`:
@@ -275,9 +275,20 @@ additional_allowed_hosts: [https://login.example.com]
 seed_paths: [/account]
 ```
 
-These fields belong within `campaign`. Each target receives every configured
+These fields belong within `campaign`. Each native target receives every configured
 seed path (default `/`); supporting hosts are accessible without initial seeds.
-There is no host-count cap. Initial seeds must fit the shared work budget;
+There is no separate host or seed path count cap. In a new native campaign,
+each target and path pair costs one work item. With source, add the initial
+source investigations once, not per target. If the total exceeds the work
+budget, startup fails rather than dropping seeds. For example, two targets
+and 20 paths without source need 40 work items before any follow-up work.
+
+For Fleet, keep `seed_paths` and also list the paths as suggested starting
+points in `campaign.standing_authorization.objective` (v5) or
+`campaign.objective` (v6). The Fleet launch request includes the objective,
+not the seed list. Choose entry points across the approved workflows, not
+just the root and login pages. The hints do not restrict further exploration.
+
 HTTP methods and paths, request limits, and worker budgets remain campaign-wide. The canonical JSON list of origins after the primary must fit the retained 16 KiB bootstrap bound; this is a byte limit, not a host-count cap.
 Per-domain HTTP methods are outside this feature.
 
@@ -942,7 +953,7 @@ pass by repeating `campaign new-pass`.
 | `severity_guidance` | No | Text that supplements CSR’s five-level severity rubric. Live and offline reviews use the guidance saved with the campaign. |
 | `request_identification_headers` | No | Optional campaign `user_agent` segment, assessment `email`, and literal `token`. |
 | `additional_allowed_hosts` | No | Supporting exact HTTPS origins, accessible without initial seeds; immutable on ordinary resume. |
-| `seed_paths` | No | Shared initial paths on every target; maximum 16 paths. Total seeds must fit the work budget. |
+| `seed_paths` | No | Shared starting paths. Native campaigns queue them on each target. For Fleet, also include them as hints in the objective. |
 | `actors` | No | [Named application identities](#4-add-actors). Omit for anonymous-only access. |
 | `authentication` | No | Shared target-material catalog. |
 | `max_workers` | Yes | Concurrent investigator limit; excludes final review. |

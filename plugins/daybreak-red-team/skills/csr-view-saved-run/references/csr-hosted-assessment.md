@@ -55,13 +55,18 @@ the full application source, and propose workflows and required access from the
 reviewed roles and surfaces. Invite corrections and priorities before collecting
 missing account details. Recommend access for all in-scope roles and the accounts
 needed for user/tenant isolation comparisons, offer setup help, and retain the
-agreed access relationships and gaps in the campaign objective. Include relevant
-seed paths, and use the defaults and
-policy returned by `red_campaign_config` as the baseline for bounded settings. Preserve explicit
-constraints and allow investigation capacity for the allotted time. Keep seed
-paths separate from standing authorization. Source completeness,
+agreed access relationships and gaps in the campaign objective. Before review,
+[choose seed paths across the in-scope workflows](hosted-preparation.md#choose-entry-paths).
+For Fleet, keep `seed_paths` and include those paths in the objective as
+suggested starting points, not limits on exploration.
+Use the defaults and policy returned by `red_campaign_config` as the baseline
+for bounded settings. Preserve explicit constraints and allow investigation
+capacity for the allotted time. Source completeness,
 applicable test identities, exact target, and accepted effects must be settled
-before creating the draft.
+before creating the draft. Settling role coverage can mean recording that a
+particular identity is unavailable. Missing access or an unresolved effect blocks
+only the tests that depend on it. Continue independent approved work unless
+the operator made that prerequisite a condition of the entire assessment.
 Do not fall back to a source-free campaign when source is missing. This hosted
 requirement does not change standalone preparation or mutate an existing run.
 For a new assessment, follow the preparation reference's naming guidance: choose
@@ -87,11 +92,11 @@ with `codex login --with-api-key` or the app’s API-key option. Red ignores
 `CODEX_API_KEY` overrides for `codex exec`. Confirm the stored login and target
 project before transferring source. Never request a credential in chat.
 
-For new hosted campaigns, default to v5 and native execution. Omit
-`campaign.compute` or set it to `local_orchestration`. Omit any runtime override.
-Use `campaign.compute: hosted_fleet` only when a ChatGPT operator explicitly
-requests Fleet. Proxy approval alone keeps the native v5 default.
-API keys require native execution.
+For new hosted campaigns, use v5. With a ChatGPT session, default to Fleet
+(`campaign.compute: hosted_fleet`). For API keys or an explicit request for
+native execution, omit `campaign.compute` or set it to `local_orchestration`.
+Omit any runtime override. Approving a forward proxy does not change the
+selected backend.
 If Fleet is required but unavailable, stop and explain why. Never bypass a
 requested proxy.
 For approved v6 YAML, use `runtime.backend` (`fleet` or `native`) instead of

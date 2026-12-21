@@ -70,7 +70,20 @@ changes may require creating objects for each account and attempting updates.
 Recommend the activities that answer their question, explain relevant effects
 and cleanup, and ask about any permission that remains open. A recommendation
 or an unanswered question is not approval. If the client chooses a narrower
-scope, describe the resulting coverage limit and honor that choice.
+scope, describe the resulting coverage limit and honor that choice. Preserve
+the full agreement when translating it into the objective. Necessary steps
+within an approved workflow's effects do not need separate approval. Check
+the basis and qualifiers of each restriction; an unapproved draft or suggested
+precaution does not change the user's agreement. A setup-only instruction that
+does not affect execution need not appear in the worker objective. If it does,
+keep the setup purpose attached to the action so it cannot become a blanket
+assessment restriction.
+
+An in-scope feature or broad HTTP grant does not settle every effect it can
+cause. An assistant's earlier summary is not additional approval, and a
+restriction on production effects does not authorize its test variant by
+contrast. Use the actual effects agreement, including broad approval that
+covers reversible workflows, and keep genuinely undecided effects open.
 
 Agree on application areas and effects in the client's language, then translate
 them into HTTP methods and paths. The client need not know every endpoint before
@@ -95,7 +108,7 @@ given and move to the handoff once the relevant decisions are settled.
 | Exact application and approved origins | Enforces exact approved origins, with HTTPS throughout multi-origin campaigns. | List assessment origins in `targets` and supporting origins in `additional_allowed_hosts`. No host-count cap; shared method/path rules and budgets, denied callbacks for remote or multi-origin campaigns. Private direct hosts and implicit or wildcard approvals remain unsupported. |
 | Approved and excluded application areas | Enforces the caller's live session and work lease, HTTP method, canonical exact path/prefix, deny override, and optional recognized CSRF artifact rules before dispatch. | Configure `standing_authorization.target_http.allow`, `deny`, `artifacts`, and `required_artifacts` only where appropriate. Query values, request-body fields, tenant semantics, data classification, and prose exclusions are not independently enforced. |
 | Client's most important security outcome | Includes `standing_authorization.objective` and applicable scope rules in the worker prompt. | Write a concrete, nonsecret advisory objective. Do not put client contacts, private contractual details, credentials, or customer data in worker-visible persisted configuration; do not promise a custom checklist, exploit, or complete workflow coverage. |
-| Known entry points | Seeds initial exploration from up to 16 ordered same-origin paths. | Set `seed_paths`; authorize those routes and their required same-origin assets. Seeds neither restrict later discovery nor prove the application is reachable. |
+| Known entry points | Native campaigns queue these paths; Fleet workers see the objective. | Set `seed_paths` across the approved areas. For Fleet, include the paths as hints in the objective too. Authorize routes and required assets independently. |
 | User roles, tenant boundaries, and discovered identities | Shares target material and retained evidence across live campaign investigators; discovered material retains provenance and unverified identity claims. | Declare known actors and `authentication: {material_access: campaign, materials: [...]}`. Use known tenant relationships when planning cross-account tests; use separate campaigns when credential isolation is required. |
 | Campaign model and reasoning | Standalone workers default to `gpt-6-cyber` with `xhigh` reasoning effort and request `daybreak_red` when `cyber_access_program` is omitted for either Cyber model; hosted policy is account/environment-specific. | Hosted CSR discovers all three model settings through `red_campaign_config` and preserves authorized overrides. Standalone preparation may omit model/effort unless explicitly requested. |
 | Sensitive or state-changing workflows | Allows or denies supported HTTP methods and paths; records host-evidenced cleanup obligations and reports unresolved cleanup. | Agree on permitted effects and proof depth, then map them to methods and exact paths or prefixes, including necessary cleanup. Do not require individual endpoint approval inside an already approved area. Registering cleanup does not guarantee restoration, and GET-only rules do not guarantee harmless application behavior. |
@@ -308,7 +321,8 @@ HTTP `GET` is not proof of harmless application behavior. Target-origin
 isolation does not isolate the target's downstream dependencies. If an
 endpoint-specific rate, guaranteed read-only behavior, strict window, or downstream containment
 is a condition of permission, the client or operator must provide a compatible
-external control before the assessment can proceed.
+external control before the affected tests proceed. Keep other authorized
+tests moving unless that control is a condition of the entire assessment.
 
 ### 6. Evidence, privacy, communication, and reporting
 

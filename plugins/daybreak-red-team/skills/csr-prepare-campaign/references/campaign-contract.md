@@ -126,7 +126,7 @@ Required fields and limits:
 | `severity_guidance` | Optional text that supplements CSR’s default severity rubric for this campaign. Live and offline finding reviews use the same guidance. |
 | `request_identification_headers` | Optional literal `user_agent` segment, `email`, and literal YAML `token`. A nonempty `user_agent` is inserted after the client User-Agent and before the host's mandatory `; CSR=<sha256>` marker. The host also sends `X-Authorized-Assessment-Operation-ID`; `email` and `token` control `X-Authorized-Assessment-Operator` and `X-Authorized-Assessment-Token`. If you omit `email` or the entire block, the host uses the signed-in account's email address when available. A nonempty email overrides it; `email: ""` omits the operator header and skips account lookup. No token generation, file lookup, or interpolation. |
 | `additional_allowed_hosts` | Optional distinct exact supporting origins. Accessible under the same HTTP rules and budgets, without initial investigation seeds. Must not duplicate targets. Multiple origins require HTTPS and denied callbacks. |
-| `seed_paths` | Optional ordered list of at most 16 unique canonical origin-relative request paths applied to every target, at most 4096 bytes each. An explicit nonempty list replaces the default `/`; omitted or empty lists effectively mean `[/]`. No absolute or protocol-relative URLs, fragments, controls, backslashes, dot segments, or ambiguous encoded path separators. Query strings are retained; never include secret values. |
+| `seed_paths` | Optional ordered list of unique canonical origin-relative request paths applied to every target, at most 4096 bytes each. An explicit nonempty list replaces the default `/`; omitted or empty lists effectively mean `[/]`. No absolute or protocol-relative URLs, fragments, controls, backslashes, dot segments, or ambiguous encoded path separators. Query strings are retained; never include secret values. |
 | `actors` | Up to 32 unique identified application principals using the same identifier pattern as `name`. The runtime reserves `anonymous` and `unidentified` and rejects either as a declared actor. Anonymous access needs no actor entry or target credential. Omit `actors` when there are no known principals. Actors do not isolate worker credentials. |
 | `authentication` | Optional shared catalog. When present, requires `material_access: campaign`. Up to 128 configured `materials` specify `id`, `kind`, owner-only `file`, and optional known `actor`, observed `origin`, acquisition `endpoint`, or named `header` for the raw value. Investigators select configured credentials by ID and can read discovered values. `worker_policies` is rejected. |
 | `max_workers` | Required integer from 1 through 256; concurrent investigators, excluding final review. |
@@ -149,7 +149,13 @@ Use an explicit value greater than zero when configuring an optional numeric bud
 
 ### Mechanical standing authorization
 
-The `target_http` scope does not accept `policy_id`, `default` must be `deny`, and `allow` must contain at least one bounded rule unless an enabled `target_websocket` policy grants an open. For a WebSocket-only campaign, use `target_http: {default: deny, allow: []}`. WebSocket rules can use `exact_query` to bind all routing parameters. Each HTTP rule has its own safe `id`, explicit `methods`, and exactly one selector family: `paths` or `path_prefixes`; HTTP rules never assign actor identities or credential access. Supported methods are `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT`, `PATCH`, and `DELETE`. Every worker and authentication state is subject to the same route boundary. Optional `deny` rules override all allows. HTTP selectors match the canonical target path. HTTP rules have no query-value, request-body-field, tenant-identity, data-classification, or downstream-effect selector.
+Set `target_http.default` to `deny` and omit `policy_id`. Include at least one
+bounded rule in `allow` unless a CEL `http.request` allow or an enabled
+WebSocket open grant supplies access. Use `allow: []` for WebSocket-only or
+CEL-only HTTP campaigns. See [CEL authoring](cel-authoring.md) for the HTTP
+grant format. No separate target relay allow is needed.
+
+WebSocket rules can use `exact_query` to bind all routing parameters. Each HTTP rule has its own safe `id`, explicit `methods`, and exactly one selector family: `paths` or `path_prefixes`; HTTP rules never assign actor identities or credential access. Supported methods are `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT`, `PATCH`, and `DELETE`. Every worker and authentication state is subject to the same route boundary. Optional `deny` rules override all allows. HTTP selectors match the canonical target path. HTTP rules have no query-value, request-body-field, tenant-identity, data-classification, or downstream-effect selector.
 
 Each HTTP rule supports at most 32 path selectors. The combined `allow` and
 `deny` lists support at most 64 rules. Split larger selector lists into
@@ -278,7 +284,13 @@ only; it does not resolve DNS or prove target availability.
 
 ### Entry paths and bounded discovery
 
-List every selected assessment origin in `targets` and explicitly approved supporting origins in `additional_allowed_hosts`. Each target receives the shared `seed_paths` (default `/`); supporting hosts are not seeded. There is no host-count cap. Effective seeds must fit the shared work budget. Per-domain HTTP verbs are not supported. Use a fresh run for legacy queues without origin-qualified subjects.
+List every selected assessment origin in `targets` and explicitly approved supporting origins in `additional_allowed_hosts`. There is no host-count cap. Per-domain HTTP verbs are not supported. Use a fresh run for legacy queues without origin-qualified subjects.
+
+Native campaigns queue the shared `seed_paths` (default `/`) on each target,
+not on supporting hosts. Those tasks and any initial source investigations
+must fit `max_work_items`. For Fleet, keep the list and
+[include the paths as hints in the objective](hosted-preparation.md#choose-entry-paths).
+The worker launch request does not include `seed_paths` separately.
 
 Use `seed_paths` for shared entry points supplied by the operator or established from
 application documentation or source. For example, the built-in localhost

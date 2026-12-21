@@ -1,6 +1,6 @@
 {
   "name": "daybreak-red-team",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Approved access required. Run authorized security assessments and review findings with Daybreak Red Team.",
   "author": {
     "name": "OpenAI"

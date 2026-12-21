@@ -63,17 +63,17 @@ Resolve only missing details that change the proposal:
   which test accounts own which synthetic records and what access is expected.
   Request private credential-file locations and formats, never secret bytes in
   chat. Include anonymous access in the objective when relevant. It needs no
-  account, credential or entry in `campaign.actors`. Missing credentials for an
-  agreed workflow remain a blocker; an explicitly excluded workflow needs none.
+  account, credential or entry in `campaign.actors`. Missing credentials block
+  only the tests that require them. Keep the workflow in scope and continue
+  authorized checks with the available access. An explicitly excluded workflow
+  needs no credentials.
   Configure access through the existing campaign YAML `actors` and
   `authentication.materials` file references. Explain which workflows need a
   browser session, API credential or separate gateway access, using the
   [credential delivery and lifetime guidance](campaign-contract.md#credential-delivery-and-session-lifetime).
   Ask about MFA/SSO, VPN/IP access and expiry only where those affect the plan.
-- Include relevant same-origin seed paths found in source/docs or supplied by
-  the user, covering all relevant application areas within the supported seed
-  limit. Where source leaves an important gap, ask whether another workflow
-  should be included, using the application's terminology.
+- [Choose entry paths](#choose-entry-paths) from the inventory. Where source leaves an
+  important gap, ask about the missing workflow in the application's terms.
 - Settle target scope, exclusions, permitted state changes, cleanup, sensitive
   response retention, downstream effects, and applicable operating constraints.
   A complete source tree does not establish authorization or risk acceptance.
@@ -95,17 +95,42 @@ was tested. Use prepared context for supporting fixtures as described in
 [working cases](client-engagement.md#working-cases-for-authenticated-workflows).
 Keep priorities separate from scope. If the user requests broad reads and
 changes in one workflow, include the other read workflows and their backing
-requests in both HTTP and relay rules. Limit changes to the requested area.
+requests in the HTTP policy. Limit changes to the requested area. The approved
+relay carries authorized operations without a separate `target-relay` allow.
 
-Discuss seeds during the existing scope review and preserve explicit choices.
-Use at most 16 unique canonical origin-relative paths; never include secrets in
-queries. An explicit nonempty list replaces `/`, so include `/` when useful.
-If no useful paths are known, omit the field for its `/` default. Seeds do not
-broaden authorization or restrict subsequent discovery; every request still needs
-standing authorization. Do not invent routes to create more parallel work.
+## Choose entry paths
 
-Keep seed paths separate from standing authorization, which independently
-defines the approved HTTP methods, paths, and exclusions.
+Before scope review, compare `seed_paths` with the inventory of in-scope
+workflows. Preserve operator-supplied paths. Unless the operator chose an
+exact list, include a known, authorized starting path for each distinct
+workflow that has one. Look beyond the root and sign-in checks to pages, APIs and
+workflows not linked from the home page. Prefer distinct areas over variants
+of the same route. Use paths grounded in source, documentation or operator
+input. Never invent routes or include secrets.
+
+**Fleet:** Keep `seed_paths` and also list the paths as hints in the objective.
+Fleet receives the objective, not the native queue. In v5, use
+`campaign.seed_paths` and `campaign.standing_authorization.objective`. In v6,
+use `capabilities.http.seed_paths` and `campaign.objective`. For example:
+
+> Suggested starting points: catalog `/catalog`, order history `/orders`,
+> exports `/reports/export`. Explore other approved routes as well.
+
+Include the method when it matters. If space is tight, shorten labels and
+group related paths. Preserve the agreed scope and flag any gaps. Keep
+hints in sync with the proposed seeds when revising a draft.
+
+**Native:** Prefer entry points with an approved GET. Each target and path
+pair uses one work item. Count the initial source investigations once. If
+the budget cannot fit all proposed paths, name unseeded workflows in the
+objective or approved context.
+
+Check authorization for the entire workflow, including unseeded requests.
+Seeds neither grant permission nor limit discovery.
+
+Use unique canonical origin-relative paths. An explicit list replaces the
+native `/` default; include it when useful. Omit the field if no useful
+paths are known.
 
 ## Choose a useful assessment name
 
@@ -147,13 +172,14 @@ from Standard, null, and an empty string and grants no entitlement. Preserve it
 during correction and reconciliation. Follow the hosted assessment skill's
 override-policy and bounded 503 recovery rules; never guess model defaults.
 
-For new hosted campaigns, default to v5 and native execution. Omit
-`campaign.compute` or set it to `local_orchestration`. Omit any runtime override.
-Use `campaign.compute: hosted_fleet` only when a ChatGPT operator explicitly
-requests Fleet. Approving a forward proxy keeps the native v5 default.
-API keys require native execution. For proxy campaigns, use a ChatGPT
-session with proxy access. If signed in with a project API key, stop before
-uploading inputs and explain that it cannot start a proxy campaign.
+For new hosted campaigns, use v5. With a ChatGPT session, default to Fleet
+(`campaign.compute: hosted_fleet`). For API keys or an explicit request for
+native execution, omit `campaign.compute` or set it to `local_orchestration`.
+Omit any runtime override. Approving a forward proxy does not change the
+selected backend.
+For proxy campaigns, use a ChatGPT session with proxy access. If signed in
+with a project API key, stop before uploading inputs and explain that it
+cannot start a proxy campaign.
 For approved v6 YAML, use `runtime.backend` (`fleet` or `native`) instead of
 `campaign.compute`. Preserve the approved YAML.
 
