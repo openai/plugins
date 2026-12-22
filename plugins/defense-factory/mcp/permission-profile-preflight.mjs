@@ -182,7 +182,7 @@ function filterExplanation(server) {
 // src/deep-scan/permission-profile-preflight.ts
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { createReadStream } from "node:fs";
+import { createReadStream as createReadStream2 } from "node:fs";
 import { open } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 
@@ -210,6 +210,521 @@ function toml(value) {
     ).join(", ")}}`;
   }
   throw new Error("Codex config overrides must contain finite TOML values");
+}
+
+// src/deep-scan/private-profile.ts
+import { randomUUID } from "node:crypto";
+import { join as join2 } from "node:path";
+
+// node_modules/.pnpm/smol-toml@1.9.1/node_modules/smol-toml/dist/stringify.js
+var BARE_KEY = /^[a-z0-9-_]+$/i;
+var HAS_WELLFORMED = !!"".isWellFormed;
+function extendedTypeOf(obj) {
+  let type = typeof obj;
+  if (type === "object") {
+    if (Array.isArray(obj))
+      return "array";
+    if (typeof obj.getUTCDate === "function" && obj instanceof Date)
+      return "date";
+    if (globalThis.Temporal) {
+      if (obj.until) {
+        if (obj instanceof Temporal.ZonedDateTime)
+          return "temporal/tz+uc";
+        if (obj instanceof Temporal.PlainDateTime || obj instanceof Temporal.PlainDate)
+          return "temporal/uc";
+        if (obj instanceof Temporal.PlainTime || obj instanceof Temporal.Instant)
+          return "temporal";
+        if (obj instanceof Temporal.PlainYearMonth)
+          return "temporal/x";
+      } else if (obj.toPlainDate && obj instanceof Temporal.PlainMonthDay || obj.negated && obj instanceof Temporal.Duration) {
+        return "temporal/x";
+      }
+    }
+  }
+  return type;
+}
+function isArrayOfTables(obj) {
+  for (let i = 0; i < obj.length; i++) {
+    if (extendedTypeOf(obj[i]) !== "object")
+      return false;
+  }
+  return obj.length != 0;
+}
+function formatWellFormedStringUnchecked(s) {
+  return JSON.stringify(s).replaceAll("\x7F", "\\u007f");
+}
+function formatString(s) {
+  return formatWellFormedStringUnchecked(HAS_WELLFORMED ? s.toWellFormed() : s);
+}
+function formatKey(s) {
+  if (BARE_KEY.test(s))
+    return s;
+  if (HAS_WELLFORMED && !s.isWellFormed())
+    throw new RangeError("key contains illegal lone surrogates");
+  return formatWellFormedStringUnchecked(s);
+}
+function stringifyValue(val, type, depth, numberAsFloat, strictTemporal) {
+  if (depth === 0) {
+    throw new Error("Could not stringify the object: maximum object depth exceeded");
+  }
+  switch (type) {
+    // @ts-expect-error -- intentional fallthrough case
+    case "number":
+      if (isNaN(val))
+        return "nan";
+      if (val === Infinity)
+        return "inf";
+      if (val === -Infinity)
+        return "-inf";
+      if (Number.isInteger(val) && (numberAsFloat || !Number.isSafeInteger(val)))
+        return val.toFixed(1);
+    case "bigint":
+    case "boolean":
+    case "temporal":
+      return val.toString();
+    case "string":
+      return formatString(val);
+    case "date":
+      if (isNaN(val.getTime()))
+        throw new TypeError("cannot serialize invalid date");
+      return val.toISOString();
+    case "object":
+      return stringifyInlineTable(val, depth, numberAsFloat, strictTemporal);
+    case "array":
+      return stringifyArray(val, depth, numberAsFloat, strictTemporal);
+    // @ts-expect-error -- intentional fallthrough case
+    case "temporal/tz+uc":
+      if (strictTemporal) {
+        let tz = val.timeZoneId;
+        let tzc = tz.charCodeAt(0);
+        if (
+          // Classic offset
+          tzc !== 43 && tzc !== 45 && // Fast pre-check pass; see below for the actually accepted values
+          (tzc !== 85 && tzc !== 71 && tzc !== 90 && tzc !== 69 || // UTC and its aliases; Temporal implementations don't all canonicalise unfortunately
+          tz !== "UTC" && tz !== "UCT" && tz !== "Universal" && tz !== "Zulu" && // GMT is a TZ but it's for all intents and purposes equivalent to UTC. Safe to downgrade.
+          !tz.startsWith("GMT") && tz !== "Greenwich" && // Etc/* are all safe to downgrade to offset (either UTC, GMT, or offset)
+          !tz.startsWith("Etc/"))
+        ) {
+          throw new TypeError("Temporal objects with an IANA timezone are not allowed in Temporal strict mode");
+        }
+      }
+    case "temporal/uc":
+      if (strictTemporal && val.calendarId !== "iso8601")
+        throw new TypeError("Temporal objects with a non-default calendar are not allowed in Temporal strict mode");
+      return val.toString({
+        calendarName: "never",
+        timeZoneName: "never"
+      });
+    case "temporal/x":
+      throw new TypeError("Unsupported " + val[Symbol.toStringTag]);
+  }
+}
+function stringifyInlineTable(obj, depth, numberAsFloat, strictTemporal) {
+  let keys = Object.keys(obj);
+  if (keys.length === 0)
+    return "{}";
+  let res = "{ ";
+  for (let i = 0; i < keys.length; i++) {
+    let k = keys[i];
+    if (i)
+      res += ", ";
+    res += formatKey(k) + " = " + stringifyValue(obj[k], extendedTypeOf(obj[k]), depth - 1, numberAsFloat, strictTemporal);
+  }
+  return res + " }";
+}
+function stringifyArray(array, depth, numberAsFloat, strictTemporal) {
+  if (array.length === 0)
+    return "[]";
+  let res = "[ ";
+  for (let i = 0; i < array.length; i++) {
+    if (i)
+      res += ", ";
+    if (array[i] === null || array[i] === void 0) {
+      throw new TypeError("arrays cannot contain null or undefined values");
+    }
+    res += stringifyValue(array[i], extendedTypeOf(array[i]), depth - 1, numberAsFloat, strictTemporal);
+  }
+  return res + " ]";
+}
+function stringifyArrayTable(array, key, depth, numberAsFloat, strictTemporal) {
+  if (depth === 0) {
+    throw new Error("Could not stringify the object: maximum object depth exceeded");
+  }
+  let res = "";
+  for (let i = 0; i < array.length; i++) {
+    res += `${res && "\n"}[[${key}]]
+`;
+    res += stringifyTable(0, array[i], key, depth, numberAsFloat, strictTemporal);
+  }
+  return res;
+}
+function stringifyTable(tableKey, obj, prefix, depth, numberAsFloat, strictTemporal) {
+  if (depth === 0) {
+    throw new Error("Could not stringify the object: maximum object depth exceeded");
+  }
+  let preamble = "";
+  let tables = "";
+  let keys = Object.keys(obj);
+  for (let i = 0; i < keys.length; i++) {
+    let k = keys[i];
+    if (obj[k] !== null && obj[k] !== void 0) {
+      let type = extendedTypeOf(obj[k]);
+      if (type === "symbol" || type === "function") {
+        throw new TypeError(`cannot serialize values of type '${type}'`);
+      }
+      let key = formatKey(k);
+      if (type === "array" && isArrayOfTables(obj[k])) {
+        tables += (tables && "\n") + stringifyArrayTable(obj[k], prefix ? `${prefix}.${key}` : key, depth - 1, numberAsFloat, strictTemporal);
+      } else if (type === "object") {
+        let tblKey = prefix ? `${prefix}.${key}` : key;
+        tables += (tables && "\n") + stringifyTable(tblKey, obj[k], tblKey, depth - 1, numberAsFloat, strictTemporal);
+      } else {
+        preamble += key;
+        preamble += " = ";
+        preamble += stringifyValue(obj[k], type, depth, numberAsFloat, strictTemporal);
+        preamble += "\n";
+      }
+    }
+  }
+  if (tableKey && (preamble || !tables))
+    preamble = preamble ? `[${tableKey}]
+${preamble}` : `[${tableKey}]`;
+  return preamble && tables ? `${preamble}
+${tables}` : preamble || tables;
+}
+function stringify(obj, { maxDepth = 1e3, numbersAsFloat = false, strictTemporal = false } = {}) {
+  if (extendedTypeOf(obj) !== "object") {
+    throw new TypeError("stringify can only be called with an object");
+  }
+  let str = stringifyTable(0, obj, "", maxDepth, numbersAsFloat, strictTemporal);
+  if (str[str.length - 1] !== "\n")
+    return str + "\n";
+  return str;
+}
+
+// src/deep-scan/artifacts.ts
+import { execFileSync } from "node:child_process";
+import { constants as constants3, promises as fs } from "node:fs";
+import { userInfo } from "node:os";
+import { dirname, join, relative, resolve, sep } from "node:path";
+
+// src/scan-read-root.ts
+import { promisify as promisify2 } from "node:util";
+import {
+  closeSync,
+  constants as constants2,
+  createReadStream,
+  fstatSync,
+  existsSync,
+  fchmodSync,
+  fsyncSync,
+  futimesSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  read,
+  readFile,
+  readSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync
+} from "node:fs";
+
+// src/windows-path.ts
+var SQLITE_WINDOWS_MAX_FILENAME_BYTES = 260 * 4 - 8;
+
+// src/git-worktree.ts
+import { isUtf8 } from "node:buffer";
+function filterQuery(pattern) {
+  const keys = `^(core\\.fsmonitor$|${pattern})`;
+  return ["config", "--null", "--get-regexp", keys];
+}
+var lfsSnapshot = {
+  query: [
+    "-c",
+    "core.fsmonitor=false",
+    ...filterQuery("filter\\.lfs\\.(clean|process)$")
+  ],
+  options: (config) => filterOptions(Buffer.from(config), "snapshot")
+};
+function filterOptions(config, mode) {
+  const options = [];
+  const commands = /* @__PURE__ */ new Map();
+  for (const record of config.toString("latin1").split("\0")) {
+    const split = record.indexOf("\n");
+    const key = split < 0 ? record : record.slice(0, split);
+    const match = /^(filter\..*)\.(clean|process|smudge)$/s.exec(key);
+    if (!match) continue;
+    const driver = match[1];
+    const bytes = Buffer.from(driver, "latin1");
+    if (driver.includes("=") || !isUtf8(bytes))
+      throw new Error("Cannot override the configured Git filter.");
+    const name = bytes.toString();
+    const filter = commands.get(name) ?? {};
+    filter[match[2]] = split < 0 ? "" : record.slice(split + 1);
+    commands.set(name, filter);
+  }
+  for (const [name, filter] of commands) {
+    const lfs = mode !== "apply" && name === "filter.lfs" && filter.clean === "git-lfs clean -- %f" && (!filter.process || filter.process === "git-lfs filter-process" || filter.process === "git-lfs filter-process --skip");
+    if (mode === "snapshot" && !lfs) continue;
+    const replacement = lfs ? lfsComparison() : "";
+    for (const setting of ["clean=", "process=" + replacement, "smudge="])
+      options.push("-c", name + "." + setting);
+    if (filter.clean || filter.process || mode === "apply" && filter.smudge)
+      options.push("-c", name + ".required=true");
+  }
+  return options;
+}
+function lfsComparison() {
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const runtime = process.platform === "win32" ? process.execPath.replaceAll("\\", "/") : process.execPath;
+  const script = quote(`(${compareLfs.toString()})()`);
+  return `cd / && NODE_OPTIONS= BUN_OPTIONS= ${quote(runtime)} --input-type=commonjs -e ${script}`;
+}
+function compareLfs() {
+  const fs2 = process.getBuiltinModule("node:fs");
+  const crypto = process.getBuiltinModule("node:crypto");
+  function read2(size) {
+    const buffer = Buffer.allocUnsafe(size);
+    for (let offset = 0; offset < size; ) {
+      const count = fs2.readSync(0, buffer, offset, size - offset, null);
+      if (!count) process.exit();
+      offset += count;
+    }
+    return buffer;
+  }
+  function* packets() {
+    for (; ; ) {
+      const size = parseInt(read2(4).toString(), 16);
+      if (size === 0) return;
+      yield read2(size - 4);
+    }
+  }
+  function send(...lines) {
+    for (const line of lines) {
+      const length = (4 + Buffer.byteLength(line)).toString(16).padStart(4, "0");
+      fs2.writeFileSync(1, length + line);
+    }
+    fs2.writeFileSync(1, "0000");
+  }
+  const expect = (line) => {
+    if (![...packets()].some((packet) => packet.toString() === line + "\n"))
+      throw new Error("Unsupported Git filter request");
+  };
+  expect("version=2");
+  send("git-filter-server\n", "version=2\n");
+  expect("capability=clean");
+  send("capability=clean\n");
+  for (; ; ) {
+    expect("command=clean");
+    const hash = crypto.createHash("sha256");
+    let size = 0;
+    let text = "";
+    for (const packet of packets()) {
+      size += packet.length;
+      hash.update(packet);
+      if (size < 1024) text += packet.toString("latin1");
+    }
+    const pointer = /^version (?:https:\/\/(?:git-lfs|hawser)\.github\.com\/spec\/v1|http:\/\/git-media\.io\/v\/2)\r?\n(?:ext-[ -~]+\r?\n)*oid sha256:[0-9a-f]{64}\r?\nsize [0-9]+(?:\r?\n)?$/;
+    send("status=success\n");
+    if (!size) send();
+    else if (size < 1024 && pointer.test(text)) send(text);
+    else
+      send(
+        `version https://git-lfs.github.com/spec/v1
+oid sha256:${hash.digest("hex")}
+size ${size}
+`
+      );
+    send();
+  }
+}
+
+// src/helpers/inventory-git.ts
+import { AsyncLocalStorage } from "node:async_hooks";
+import { constants, release, tmpdir } from "node:os";
+
+// src/helpers/inventory-paths.ts
+var windows = process.platform === "win32";
+
+// src/helpers/source-preview.ts
+var PREVIEW_READ_BYTES = 64 * 1024;
+
+// src/helpers/inventory-git.ts
+var nativeImageMagic = new Set(
+  process.platform === "darwin" ? [
+    4277009102,
+    3472551422,
+    4277009103,
+    3489328638,
+    // Mach-O
+    3405691582,
+    3199925962,
+    3405691583,
+    3216703178
+    // universal binaries
+  ] : [2135247942]
+);
+var macShebang = process.platform === "darwin";
+var legacyLinuxShebang = process.platform === "linux" && /^(?:[0-4]\.|5\.0(?:\.|-|$))/u.test(release());
+var inventoryViews = new AsyncLocalStorage();
+var unavailableGit = {
+  status: 127,
+  signal: null,
+  stdout: Buffer.alloc(0),
+  stderr: ""
+};
+
+// src/helpers/resolve-security-md.ts
+var windows2 = process.platform === "win32";
+var [uvMajor, uvMinor = 0] = process.versions.uv.split(".").map(Number);
+var endpoint = uvMinor < 50 ? /([\u{10000}\u{10ffff}])/u : /(\u{10ffff})/u;
+
+// src/scan-read-root.ts
+var linux = process.platform === "linux";
+var windows3 = process.platform === "win32";
+var noFollow = process.platform === "darwin" ? 536870912 : constants2.O_NOFOLLOW ?? 0;
+var fileFlags = constants2.O_RDONLY | noFollow | (constants2.O_NONBLOCK ?? 0);
+var searchDirectoryFlags = (linux ? 2097152 | noFollow : fileFlags) | constants2.O_DIRECTORY;
+var exclusive = 268435456;
+var temporaryFlags = constants2.O_WRONLY | constants2.O_CREAT | constants2.O_EXCL | (windows3 ? exclusive : 0);
+var readChunk = promisify2(read);
+var readBytes = promisify2(readFile);
+var metadataFields = [
+  "dev",
+  "ino",
+  "mode",
+  "uid",
+  "gid",
+  "size",
+  "mtimeNs"
+];
+var versionFields = [...metadataFields, "ctimeNs", "nlink"];
+
+// src/deep-scan/artifacts.ts
+async function writePrivateFile(path, content) {
+  await fs.mkdir(dirname(path), { recursive: true });
+  const handle = await fs.open(path, "wx", 384);
+  try {
+    await handle.writeFile(content, "utf8");
+    await handle.close();
+  } catch (error) {
+    await handle.close().catch(() => {
+    });
+    await fs.rm(path, { force: true });
+    throw error;
+  }
+  return path;
+}
+var createWindowsProfile = `
+$ErrorActionPreference = 'Stop'
+$path = $env:PROFILE_PATH
+$security = [System.Security.AccessControl.FileSecurity]::new()
+$access = [System.Security.AccessControl.AccessControlSections]::Access
+$security.SetSecurityDescriptorSddlForm('D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;OW)')
+$file = [IO.FileStream]::new($path, 'CreateNew', [System.Security.AccessControl.FileSystemRights]::FullControl, 'None', 4096, 'None', $security)
+try {
+  try {
+    $actual = $file.GetAccessControl().GetSecurityDescriptorSddlForm($access)
+    if (($actual -replace '^D:PAI', 'D:P') -ne $security.GetSecurityDescriptorSddlForm($access)) {
+      throw 'Deep Scan requires a Codex home on a volume that supports private file permissions.'
+    }
+    [Console]::OpenStandardInput().CopyTo($file)
+    if ($file.Length -ne [long]$env:PROFILE_BYTES) { throw 'Incomplete worker profile.' }
+  } finally { $file.Dispose() }
+} catch {
+  [IO.File]::Delete($path)
+  throw
+}
+`;
+async function writeWorkerProfile(path, content) {
+  if (process.platform !== "win32") return writePrivateFile(path, content);
+  await fs.mkdir(dirname(path), { recursive: true });
+  const system = process.env.SystemRoot;
+  const cwd = join(system, "System32/WindowsPowerShell/v1.0");
+  const profile = userInfo().homedir;
+  execFileSync(
+    join(cwd, "powershell.exe"),
+    ["-NoProfile", "-NonInteractive", "-Command", createWindowsProfile],
+    {
+      cwd,
+      input: content,
+      windowsHide: true,
+      env: {
+        SystemRoot: system,
+        WINDIR: system,
+        PATH: join(system, "System32"),
+        USERPROFILE: profile,
+        LOCALAPPDATA: join(profile, "AppData", "Local"),
+        PSModulePath: join(cwd, "Modules"),
+        PSModuleAnalysisCachePath: "NUL",
+        PROFILE_PATH: path,
+        PROFILE_BYTES: String(Buffer.byteLength(content))
+      }
+    }
+  );
+  return path;
+}
+
+// src/deep-scan/private-profile.ts
+function mergeConfigTables(base, override) {
+  return Object.fromEntries([
+    ...Object.entries(base),
+    ...Object.entries(override).map(([key, value]) => {
+      const inherited = base[key];
+      return [
+        key,
+        isRecord(inherited) && isRecord(value) ? mergeConfigTables(inherited, value) : value
+      ];
+    })
+  ]);
+}
+function privateSetting(path, value) {
+  const leaf = path.at(-1);
+  if (isRecord(value) && leaf !== "set" && leaf !== "headers") {
+    let table = {};
+    for (const [key, child] of Object.entries(value))
+      table = mergeConfigTables(table, privateSetting(key.split("."), child));
+    value = table;
+  }
+  for (const key of path.reverse()) value = { [key]: value };
+  return value;
+}
+function takePrivateProfile(config, workerProfile) {
+  let overlay;
+  for (const [key, value] of Object.entries(config)) {
+    const [root, ...fields] = key.replace(new RegExp("^\\p{White_Space}+|\\p{White_Space}+$", "gu"), "").split(".");
+    if (root === "environment") {
+      delete config[key];
+      continue;
+    }
+    if (workerProfile && (root === "model_providers" || root === "mcp_servers")) {
+      delete config[key];
+      continue;
+    }
+    if (root === "shell_environment_policy" || root === "otel") {
+      const table = isRecord(value) && Object.entries(value).some(
+        ([name, item]) => name.includes(".") || isRecord(item)
+      );
+      if (!table && !fields.length) continue;
+    } else if (root === "openai_base_url" || root === "chatgpt_base_url") {
+      if (typeof value !== "string" || !/[?@#]/u.test(value)) continue;
+    } else continue;
+    overlay = mergeConfigTables(
+      overlay ?? workerProfile ?? {},
+      privateSetting([root, ...fields], value)
+    );
+    delete config[key];
+  }
+  return overlay;
+}
+async function createTemporaryProfile(home, settings, role) {
+  const name = `codex_security_${role}_${randomUUID()}`;
+  const path = join2(home, name + ".config.toml");
+  await writeWorkerProfile(path, stringify(settings));
+  return { name, path };
 }
 
 // src/deep-scan/permission-profile-preflight.ts
@@ -385,7 +900,7 @@ async function prepareCliDeepScanSession(options) {
       ]
     });
     let permissionProfile;
-    const input = createReadStream(thread.path, { encoding: "utf8" });
+    const input = createReadStream2(thread.path, { encoding: "utf8" });
     const lines = createInterface({ input, crlfDelay: Infinity });
     try {
       for await (const line of lines) {
@@ -555,10 +1070,10 @@ var AppServerPreflightClient = class {
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true
     });
-    this.childClose = new Promise((resolve) => {
+    this.childClose = new Promise((resolve2) => {
       this.child.once("close", () => {
         this.childClosed = true;
-        resolve();
+        resolve2();
       });
     });
     this.child.stderr.on("data", (chunk) => this.stderr.push(chunk));
@@ -675,8 +1190,8 @@ var AppServerPreflightClient = class {
   request(method, params) {
     if (this.terminalError) return Promise.reject(this.terminalError);
     const id = this.nextId++;
-    return new Promise((resolve, reject) => {
-      this.pending = { id, method, resolve, reject };
+    return new Promise((resolve2, reject) => {
+      this.pending = { id, method, resolve: resolve2, reject };
       this.write({
         jsonrpc: "2.0",
         id,
@@ -953,12 +1468,53 @@ function abortError(reason, context) {
 }
 export {
   DEEP_SCAN_WORKER_PERMISSION_PROFILE_ID,
+  createTemporaryProfile,
   deepScanPermissionProfileFallbackError,
   preflightDeepScanWorkerPermissionProfile,
   prepareCliDeepScanSession,
   readDeepScanParentTurn,
   readDeepScanRuntimeConfig,
   readDeepScanRuntimeConfigWithOrigins,
+  takePrivateProfile,
   withPreflightClient,
   workerTurnWasRefused
 };
+/*! Bundled license information:
+
+smol-toml/dist/error.js:
+smol-toml/dist/primitive.js:
+smol-toml/dist/date.js:
+smol-toml/dist/extract.js:
+smol-toml/dist/util.js:
+smol-toml/dist/struct.js:
+smol-toml/dist/parse.js:
+smol-toml/dist/stringify.js:
+smol-toml/dist/index.js:
+  (*!
+   * Copyright (c) Squirrel Chat et al., All rights reserved.
+   * SPDX-License-Identifier: BSD-3-Clause
+   *
+   * Redistribution and use in source and binary forms, with or without
+   * modification, are permitted provided that the following conditions are met:
+   *
+   * 1. Redistributions of source code must retain the above copyright notice, this
+   *    list of conditions and the following disclaimer.
+   * 2. Redistributions in binary form must reproduce the above copyright notice,
+   *    this list of conditions and the following disclaimer in the
+   *    documentation and/or other materials provided with the distribution.
+   * 3. Neither the name of the copyright holder nor the names of its contributors
+   *    may be used to endorse or promote products derived from this software without
+   *    specific prior written permission.
+   *
+   * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+   * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+   * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+   * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+   * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+   * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+   * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+   * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+   * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+   * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+   *)
+*/

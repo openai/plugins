@@ -7,6 +7,12 @@ description: Propose and refine a fix with multiple iterative turns. Use only wh
 
 Coordinate native Codex subagents for one finding at the requested Git revision (default `HEAD`). Pin the commit and leave the user's checkout and index untouched.
 
+## Model setup
+
+For API-key sessions, default every role to `gpt-6-sol`.
+
+For each `spawn_agent` call, use the model the user chose for that role, then their shared model, then the role's default.
+
 ## Keep assignments independent
 
 Treat every solver, reviewer and judge as an isolated assignment. Start each in a fresh conversation with `spawn_agent` and `fork_turns: "none"`. Give each a separate disposable copy outside the user's checkout and specify its working directory. Use host-enforced isolation when available.
