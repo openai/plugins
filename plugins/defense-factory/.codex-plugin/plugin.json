@@ -1,6 +1,6 @@
 {
   "name": "defense-factory",
-  "version": "0.1.96",
+  "version": "0.1.97",
   "description": "Use Daybreak in Codex chat to review your security policy, scan your checkout, and fix findings.",
   "author": {
     "name": "OpenAI"
@@ -26,6 +26,7 @@
     "scopedInventoryReceipt": 1,
     "standardFindingUpdates": 1,
     "standardScanHandoff": 1,
+    "stoppedScanPhaseObservation": 1,
     "workbenchCli": 1,
     "workerProviderSnapshot": 4
   },
