@@ -10,6 +10,10 @@ fi
 
 launcher_dir=$(CDPATH= cd "$(command -p dirname "$0")" && pwd)
 server_path=$launcher_dir/../mcp/server.mjs
+if [ "$#" -eq 1 ] && [ "$1" = "--saved-viewer" ]; then
+  server_path=$launcher_dir/../mcp/viewer/main.mjs
+  shift
+fi
 sqlite_feature=DatabaseSync
 if [ "${1:-}" = "--helper" ]; then
   server_path=$launcher_dir/../mcp/helpers.mjs
