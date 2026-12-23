@@ -3,6 +3,9 @@ setlocal DisableDelayedExpansion
 
 set "CODEX_SECURITY_MCP_SCRIPT=%~dp0..\mcp\server.mjs"
 set "CODEX_SECURITY_MCP_SQLITE=DatabaseSync"
+if "%~1"=="--saved-viewer" (
+  set "CODEX_SECURITY_MCP_SCRIPT=%~dp0..\mcp\viewer\main.mjs"
+)
 if "%~1"=="--helper" (
   rem An inherited ERRORLEVEL would shadow the helper exit code.
   set "ERRORLEVEL="
