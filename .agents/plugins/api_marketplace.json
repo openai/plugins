@@ -725,6 +725,21 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "super-amplify",
+      "source": {
+        "source": "local",
+        "path": "./plugins/super-amplify"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Developer Tools"
     }
   ]
 }
