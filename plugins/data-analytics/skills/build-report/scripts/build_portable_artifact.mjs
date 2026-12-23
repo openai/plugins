@@ -723,6 +723,7 @@ function formatValue(value, format, unit) {
     rendered = new Intl.NumberFormat("en-US", {
       currency: "USD",
       maximumFractionDigits: 2,
+      minimumFractionDigits: 0,
       notation: "compact",
       style: "currency",
     }).format(numeric);

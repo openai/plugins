@@ -1014,6 +1014,22 @@ test("semantic fallback applies initial filter values and table default sorting"
   );
 });
 
+test("semantic fallback omits forced trailing zeros in compact currency values", () => {
+  const input = artifactInput();
+  const fallback = semanticFallback(preparePortablePayload(input));
+  const metric = fallbackItem(fallback, "article", "data-card-id", "revenue_card");
+  const table = fallbackItem(fallback, "section", "data-table-id", "revenue_table");
+
+  assert.match(metric, /portable-source-value-text">\$12<\/span>/);
+  assert.match(table, /portable-source-value-text">\$18<\/span>/);
+  assert.match(table, /portable-source-value-text">\$12<\/span>/);
+
+  input.snapshot.datasets.weekly_revenue[0].revenue_m = 12.5;
+  const fractional = semanticFallback(preparePortablePayload(input));
+  const fractionalMetric = fallbackItem(fractional, "article", "data-card-id", "revenue_card");
+  assert.match(fractionalMetric, /portable-source-value-text">\$12\.5<\/span>/);
+});
+
 test("semantic fallback preserves every canonical table movement annotation", () => {
   for (const annotation of ["movement", "semantic", "role"]) {
     const input = artifactInput();
