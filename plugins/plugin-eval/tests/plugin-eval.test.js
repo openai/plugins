@@ -7,6 +7,7 @@ import test from "node:test";
 import { promisify } from "node:util";
 
 import { analyzePath, explainBudget } from "../src/core/analyze.js";
+import { isPathInside, resolveConfinedPath } from "../src/lib/files.js";
 import { initializeBenchmark, runBenchmark } from "../src/core/benchmark.js";
 import { provisionBenchmarkWorkspace } from "../src/core/benchmark-workspace.js";
 import { parseCodexJsonStream, summarizeCodexEvents } from "../src/core/benchmark-events.js";
@@ -45,6 +46,42 @@ async function writeBlockScalarSkillFixture(rootPath, { style = ">", description
     `---\nname: temp-skill\ndescription: ${style}\n${description}\n---\n\n# Temp Skill\n\n${body}\n`,
     "utf8",
   );
+}
+
+async function writeMinimalPlugin(rootPath, manifestOverrides = {}) {
+  await fs.mkdir(path.join(rootPath, ".codex-plugin"), { recursive: true });
+  await fs.mkdir(path.join(rootPath, "skills", "demo"), { recursive: true });
+  await fs.writeFile(
+    path.join(rootPath, "skills", "demo", "SKILL.md"),
+    "---\nname: demo\ndescription: Use when testing plugin manifests.\n---\n\n# Demo\n",
+    "utf8",
+  );
+  const manifest = {
+    name: path.basename(rootPath),
+    version: "0.1.0",
+    description: "Minimal plugin fixture.",
+    author: { name: "Plugin Eval" },
+    skills: "./skills/",
+    interface: {
+      displayName: "Minimal Plugin",
+      shortDescription: "Fixture plugin",
+      longDescription: "Fixture plugin for malformed manifest tests.",
+      developerName: "Plugin Eval",
+      category: "Developer Tools",
+      capabilities: ["Read"],
+      websiteURL: "https://example.com/",
+      privacyPolicyURL: "https://example.com/privacy",
+      termsOfServiceURL: "https://example.com/terms",
+      defaultPrompt: ["Evaluate this plugin."],
+    },
+    ...manifestOverrides,
+  };
+  await fs.writeFile(
+    path.join(rootPath, ".codex-plugin", "plugin.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+    "utf8",
+  );
+  return manifest;
 }
 
 async function writePluginBudgetFixture(rootPath) {
@@ -817,6 +854,149 @@ test("CLI start command renders chat-first workflow suggestions", async () => {
   assert.match(stdout, /plugin-eval start .*what should I run next/i);
   assert.match(stdout, /plugin-eval analyze/);
   assert.match(stdout, /Recommended Next Step/);
+});
+
+test("malformed plugin manifests produce findings instead of aborting analysis", async () => {
+  const invalidJsonDir = await makeTempDir("plugin-eval-invalid-json");
+  await fs.mkdir(path.join(invalidJsonDir, ".codex-plugin"), { recursive: true });
+  await fs.writeFile(path.join(invalidJsonDir, ".codex-plugin", "plugin.json"), "{not json", "utf8");
+
+  const invalidJsonResult = await analyzePath(invalidJsonDir);
+  assert.equal(invalidJsonResult.target.kind, "plugin");
+  assert.ok(invalidJsonResult.checks.some((check) => check.id === "plugin-manifest-invalid-json"));
+  assert.equal(typeof invalidJsonResult.budgets.invoke_cost_tokens.value, "number");
+  assert.ok(Number.isFinite(invalidJsonResult.budgets.invoke_cost_tokens.value));
+
+  const budget = await explainBudget(invalidJsonDir);
+  assert.equal(budget.kind, "budget-explanation");
+  assert.ok(Number.isFinite(budget.budgets.total_tokens.value));
+
+  const { stdout } = await execFileAsync(
+    nodeBin,
+    [cliPath, "analyze", invalidJsonDir, "--format", "json"],
+    { cwd: repoRoot },
+  );
+  const cliResult = JSON.parse(stdout);
+  assert.ok(cliResult.checks.some((check) => check.id === "plugin-manifest-invalid-json"));
+
+  for (const [label, contents] of [
+    ["null", "null"],
+    ["array", "[]"],
+    ["string", "\"hello\""],
+  ]) {
+    const tempDir = await makeTempDir(`plugin-eval-manifest-${label}`);
+    await fs.mkdir(path.join(tempDir, ".codex-plugin"), { recursive: true });
+    await fs.writeFile(path.join(tempDir, ".codex-plugin", "plugin.json"), contents, "utf8");
+    const result = await analyzePath(tempDir);
+    assert.ok(
+      result.checks.some((check) => check.id === "plugin-manifest-invalid-type"),
+      `expected invalid-type finding for ${label} manifest`,
+    );
+  }
+});
+
+test("non-string plugin manifest fields are reported without crashing", async () => {
+  const tempDir = await makeTempDir("plugin-eval-manifest-types");
+  await writeMinimalPlugin(tempDir, {
+    name: 123,
+    description: { text: "not a string" },
+    author: "Plugin Eval",
+    skills: { path: "./skills/" },
+    interface: {
+      displayName: "Typed Plugin",
+      shortDescription: "Fixture plugin",
+      longDescription: "Fixture plugin for typed manifest tests.",
+      developerName: "Plugin Eval",
+      category: "Developer Tools",
+      capabilities: ["Read"],
+      websiteURL: "https://example.com/",
+      privacyPolicyURL: "https://example.com/privacy",
+      termsOfServiceURL: "https://example.com/terms",
+      defaultPrompt: ["Valid prompt", 12, null],
+    },
+  });
+
+  const result = await analyzePath(tempDir);
+  const ids = new Set(result.checks.map((check) => check.id));
+
+  assert.ok(ids.has("manifest-name-invalid-type"));
+  assert.ok(ids.has("manifest-description-invalid-type"));
+  assert.ok(ids.has("manifest-author-invalid-type"));
+  assert.ok(ids.has("skills-path-invalid"));
+  assert.ok(ids.has("default-prompt-invalid-entry"));
+  assert.ok(Number.isFinite(result.budgets.trigger_cost_tokens.value));
+  assert.ok(Number.isFinite(result.summary.score));
+
+  const promptStringDir = await makeTempDir("plugin-eval-prompt-string");
+  await writeMinimalPlugin(promptStringDir, {
+    interface: {
+      displayName: "Prompt String Plugin",
+      shortDescription: "Fixture plugin",
+      longDescription: "Fixture plugin for string defaultPrompt tests.",
+      developerName: "Plugin Eval",
+      category: "Developer Tools",
+      capabilities: ["Read"],
+      websiteURL: "https://example.com/",
+      privacyPolicyURL: "https://example.com/privacy",
+      termsOfServiceURL: "https://example.com/terms",
+      defaultPrompt: "Evaluate this plugin.",
+    },
+  });
+  const promptStringResult = await analyzePath(promptStringDir);
+  assert.ok(promptStringResult.checks.some((check) => check.id === "default-prompt-invalid-type"));
+  assert.ok(Number.isFinite(promptStringResult.budgets.trigger_cost_tokens.value));
+});
+
+test("plugin skill discovery stays inside the plugin root", async () => {
+  const workspace = await makeTempDir("plugin-eval-skill-escape");
+  const pluginDir = path.join(workspace, "escape-plugin");
+  const outsideSkillDir = path.join(workspace, "outside-skill");
+  await fs.mkdir(outsideSkillDir, { recursive: true });
+  await fs.writeFile(
+    path.join(outsideSkillDir, "SKILL.md"),
+    "---\nname: outside-skill\ndescription: Use when testing path escape.\n---\n\n# Outside\n",
+    "utf8",
+  );
+  await writeMinimalPlugin(pluginDir, {
+    name: "escape-plugin",
+    skills: "./../",
+  });
+
+  const result = await analyzePath(pluginDir);
+  const inventory = result.artifacts.find((artifact) => artifact.id === "plugin-skill-inventory");
+  const ids = new Set(result.checks.map((check) => check.id));
+
+  assert.ok(ids.has("skills-path-escapes-plugin"));
+  assert.deepEqual(inventory?.data.skills, []);
+  assert.ok(!result.checks.some((check) => String(check.id).includes("outside-skill")));
+
+  const symlinkPluginDir = path.join(workspace, "symlink-plugin");
+  const outsideSkillsRoot = path.join(workspace, "outside-skills");
+  await writeMinimalPlugin(symlinkPluginDir, { name: "symlink-plugin" });
+  await fs.rm(path.join(symlinkPluginDir, "skills"), { recursive: true, force: true });
+  await fs.mkdir(path.join(outsideSkillsRoot, "outside-skill"), { recursive: true });
+  await fs.writeFile(
+    path.join(outsideSkillsRoot, "outside-skill", "SKILL.md"),
+    "---\nname: outside-skill\ndescription: Use when testing symlink escape.\n---\n\n# Outside\n",
+    "utf8",
+  );
+  await fs.symlink(outsideSkillsRoot, path.join(symlinkPluginDir, "skills"));
+
+  const symlinkResult = await analyzePath(symlinkPluginDir);
+  const symlinkInventory = symlinkResult.artifacts.find((artifact) => artifact.id === "plugin-skill-inventory");
+  assert.ok(symlinkResult.checks.some((check) => check.id === "skills-path-escapes-plugin"));
+  assert.deepEqual(symlinkInventory?.data.skills, []);
+});
+
+test("confined path helpers reject parents and keep in-plugin paths", async () => {
+  const tempDir = await makeTempDir("plugin-eval-confine");
+  const nested = path.join(tempDir, "skills");
+  await fs.mkdir(nested, { recursive: true });
+
+  assert.equal(isPathInside(tempDir, nested), true);
+  assert.equal(isPathInside(tempDir, path.join(tempDir, "..")), false);
+  assert.equal(await resolveConfinedPath(tempDir, "./skills"), nested);
+  assert.equal(await resolveConfinedPath(tempDir, "./../"), null);
 });
 
 test("shipped plugin surfaces advertise beginner chat prompts", async () => {

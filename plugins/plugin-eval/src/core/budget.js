@@ -2,7 +2,16 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { parseFrontmatter, parseYamlDocument } from "../lib/frontmatter.js";
-import { isDirectory, isProbablyTextFile, pathExists, readJson, readText, relativePath, walkFiles } from "../lib/files.js";
+import {
+  isDirectory,
+  isProbablyTextFile,
+  pathExists,
+  readText,
+  relativePath,
+  resolveConfinedPath,
+  walkFiles,
+} from "../lib/files.js";
+import { readPluginManifest } from "./target.js";
 import { estimateTokenCount, sumTokenCounts } from "../lib/tokens.js";
 
 function createComponent(label, componentPath, tokens, note) {
@@ -126,21 +135,25 @@ export async function computeSkillBudget(skillRoot) {
 export async function computePluginBudget(pluginRoot, manifest) {
   const manifestPath = path.join(pluginRoot, ".codex-plugin", "plugin.json");
   const manifestContent = await readText(manifestPath);
-  const skillDirs = manifest?.skills
-    ? await discoverSkillDirs(pluginRoot, manifest.skills)
-    : await discoverSkillDirs(pluginRoot, "./skills/");
+  const skillDirs =
+    typeof manifest?.skills === "string" && manifest.skills.trim()
+      ? await discoverSkillDirs(pluginRoot, manifest.skills)
+      : await discoverSkillDirs(pluginRoot, "./skills/");
+  const defaultPrompts = Array.isArray(manifest?.interface?.defaultPrompt)
+    ? manifest.interface.defaultPrompt.filter((prompt) => typeof prompt === "string")
+    : [];
 
   const triggerComponents = [
     createComponent(
       "plugin-description",
       manifestPath,
-      estimateTokenCount(manifest?.description || ""),
+      estimateTokenCount(typeof manifest?.description === "string" ? manifest.description : ""),
       "Plugin marketplace summary",
     ),
     createComponent(
       "default-prompts",
       manifestPath,
-      estimateTokenCount((manifest?.interface?.defaultPrompt || []).join("\n")),
+      estimateTokenCount(defaultPrompts.join("\n")),
       "Starter prompts visible in the UI",
     ),
   ];
@@ -227,15 +240,27 @@ export async function computePluginBudget(pluginRoot, manifest) {
 }
 
 async function discoverSkillDirs(pluginRoot, skillsPath) {
-  const directory = path.join(pluginRoot, skillsPath.replace(/^\.\//, ""));
-  if (!(await isDirectory(directory))) {
+  if (typeof skillsPath !== "string" || !skillsPath.trim()) {
+    return [];
+  }
+
+  const directory = await resolveConfinedPath(pluginRoot, skillsPath);
+  if (!directory || !(await isDirectory(directory))) {
     return [];
   }
   const entries = await fs.readdir(directory, { withFileTypes: true });
-  return entries
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => path.join(directory, entry.name))
-    .sort();
+  const skillDirs = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    const skillDir = path.join(directory, entry.name);
+    const confinedSkillDir = await resolveConfinedPath(pluginRoot, path.relative(pluginRoot, skillDir));
+    if (confinedSkillDir) {
+      skillDirs.push(confinedSkillDir);
+    }
+  }
+  return skillDirs.sort();
 }
 
 export async function computeBudgetProfile(target) {
@@ -243,8 +268,8 @@ export async function computeBudgetProfile(target) {
     return computeSkillBudget(target.path);
   }
   if (target.kind === "plugin") {
-    const manifest = await readJson(path.join(target.path, ".codex-plugin", "plugin.json"));
-    return computePluginBudget(target.path, manifest);
+    const { manifest } = await readPluginManifest(target.path);
+    return computePluginBudget(target.path, manifest || {});
   }
 
   const files = await gatherDeferredTextFiles(target.path);

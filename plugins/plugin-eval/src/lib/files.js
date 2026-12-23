@@ -2,6 +2,18 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+export function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function isPathInside(rootPath, candidatePath) {
+  const relative = path.relative(path.resolve(rootPath), path.resolve(candidatePath));
+  return (
+    relative === "" ||
+    (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
+  );
+}
+
 const IGNORED_DIRS = new Set([
   ".git",
   ".hg",
@@ -76,6 +88,25 @@ export async function readText(targetPath) {
 
 export async function readJson(targetPath) {
   return JSON.parse(await readText(targetPath));
+}
+
+export async function resolveConfinedPath(rootPath, relativePathValue) {
+  const resolved = path.resolve(rootPath, relativePathValue);
+  if (!isPathInside(rootPath, resolved)) {
+    return null;
+  }
+
+  if (!(await pathExists(resolved))) {
+    return resolved;
+  }
+
+  try {
+    const realRoot = await fs.realpath(rootPath);
+    const realResolved = await fs.realpath(resolved);
+    return isPathInside(realRoot, realResolved) ? resolved : null;
+  } catch {
+    return resolved;
+  }
 }
 
 export async function writeText(targetPath, content) {
