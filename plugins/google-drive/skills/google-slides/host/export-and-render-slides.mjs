@@ -2,6 +2,7 @@ const READY_MARKER = "SLIDES_BRIDGE_READY";
 const COMMITTED_MARKER = "SLIDES_BRIDGE_COMMITTED";
 const RECORD_SEPARATOR = "\u0003";
 const MAX_PDF_BYTES = 32 * 1024 * 1024;
+const MAX_RENDER_POLLS = 9; // Up to five minutes including the initial 30-second wait.
 const FRAME_CHARS = 480000;
 const CONNECTOR_TOOL_RESULTS_ROOT = "/workspace/.openai/connector_tool_results";
 const PREPARE_LEGACY_OUTPUT = String.raw`
@@ -526,6 +527,32 @@ async function loadSlideOrder({ designSystemPath, presentationId, workspaceRoot,
   return { path, slides: parsed.slides };
 }
 
+async function waitForRender(tools, initial) {
+  const sessionId = initial.session_id;
+  let result = initial;
+  let output = initial.output ?? "";
+  for (let poll = 0; poll < MAX_RENDER_POLLS && result.exit_code == null; poll += 1) {
+    assert(Number.isInteger(sessionId), `pdftoppm returned no exit code or valid session ID: ${output}`);
+    assert(
+      typeof tools.write_stdin === "function",
+      `pdftoppm is still running but write_stdin is unavailable: ${output}`,
+    );
+    try {
+      result = await tools.write_stdin({
+        session_id: sessionId,
+        chars: "",
+        yield_time_ms: 30000,
+        max_output_tokens: 5000,
+      });
+    } catch (error) {
+      throw new SlidesRenderError(`Could not poll pdftoppm: ${error?.message ?? error}\n${output}`);
+    }
+    output += result.output ?? "";
+  }
+  assert(result.exit_code != null, `pdftoppm is still running after ${MAX_RENDER_POLLS} polls: ${output}`);
+  assert(result.exit_code === 0, `pdftoppm failed (exit code ${result.exit_code}): ${output}`);
+}
+
 export async function exportAndRenderSlides({
   presentationId,
   outputDir,
@@ -580,14 +607,14 @@ export async function exportAndRenderSlides({
     });
   }
 
-  const rendered = await tools.exec_command({
+  const render = await tools.exec_command({
     cmd: `${shellQuote(renderer)} -png -r ${dpi} ${shellQuote(pdfPath)} ${shellQuote(`${output}/slide`)}`,
     workdir: output,
     login: false,
     yield_time_ms: 30000,
     max_output_tokens: 5000,
   });
-  assert(rendered.exit_code === 0, `pdftoppm failed: ${rendered.output}`);
+  await waitForRender(tools, render);
   const listed = await tools.exec_command({
     cmd: `/usr/bin/find ${shellQuote(output)} -maxdepth 1 -type f -name 'slide-*.png' -print`,
     workdir: output,
