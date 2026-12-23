@@ -725,6 +725,21 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "magic-hour",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/magichourhq/skills.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Creativity",
+      "interface": {
+        "displayName": "Magic Hour"
+      }
     }
   ]
 }
