@@ -838,6 +838,18 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "estimation-assessment",
+      "source": {
+        "source": "local",
+        "path": "./plugins/estimation-assessment"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Education"
     }
   ]
 }
