@@ -2,11 +2,27 @@ import path from "node:path";
 
 import { createArtifact, createCheck, createMetric } from "../core/schema.js";
 import { evaluateSkill } from "./skill.js";
-import { discoverPluginSkillDirectories } from "../core/target.js";
-import { pathExists, readJson, relativePath } from "../lib/files.js";
+import { discoverPluginSkillDirectories, readPluginManifest } from "../core/target.js";
+import { isPlainObject, pathExists, relativePath, resolveConfinedPath } from "../lib/files.js";
 
 function isHyphenCase(value) {
-  return /^[a-z0-9-]+$/.test(value) && !value.startsWith("-") && !value.endsWith("-") && !value.includes("--");
+  return (
+    typeof value === "string" &&
+    /^[a-z0-9-]+$/.test(value) &&
+    !value.startsWith("-") &&
+    !value.endsWith("-") &&
+    !value.includes("--")
+  );
+}
+
+function describeType(value) {
+  if (value === null) {
+    return "null";
+  }
+  if (Array.isArray(value)) {
+    return "array";
+  }
+  return typeof value;
 }
 
 export async function evaluatePlugin(pluginRoot) {
@@ -32,10 +48,8 @@ export async function evaluatePlugin(pluginRoot) {
     return { checks, metrics, artifacts };
   }
 
-  let manifest;
-  try {
-    manifest = await readJson(manifestPath);
-  } catch (error) {
+  const loaded = await readPluginManifest(pluginRoot);
+  if (loaded.error === "invalid-json") {
     checks.push(
       createCheck({
         id: "plugin-manifest-invalid-json",
@@ -43,13 +57,31 @@ export async function evaluatePlugin(pluginRoot) {
         severity: "error",
         status: "fail",
         message: "plugin.json could not be parsed as JSON.",
-        evidence: [error instanceof Error ? error.message : String(error)],
+        evidence: [loaded.cause instanceof Error ? loaded.cause.message : String(loaded.cause)],
         remediation: ["Fix the JSON syntax in .codex-plugin/plugin.json."],
         targetPath,
       }),
     );
     return { checks, metrics, artifacts };
   }
+
+  if (loaded.error === "invalid-type") {
+    checks.push(
+      createCheck({
+        id: "plugin-manifest-invalid-type",
+        category: "manifest",
+        severity: "error",
+        status: "fail",
+        message: "plugin.json must contain a JSON object.",
+        evidence: [manifestPath],
+        remediation: ["Replace plugin.json with an object that includes the required plugin fields."],
+        targetPath,
+      }),
+    );
+    return { checks, metrics, artifacts };
+  }
+
+  const manifest = loaded.manifest;
 
   const requiredFields = ["name", "version", "description", "author", "interface"];
   for (const field of requiredFields) {
@@ -69,7 +101,39 @@ export async function evaluatePlugin(pluginRoot) {
     }
   }
 
-  if (manifest.name && !isHyphenCase(manifest.name)) {
+  for (const field of ["name", "version", "description"]) {
+    if (field in manifest && typeof manifest[field] !== "string") {
+      checks.push(
+        createCheck({
+          id: `manifest-${field}-invalid-type`,
+          category: "manifest",
+          severity: "error",
+          status: "fail",
+          message: `plugin.json \`${field}\` must be a string.`,
+          evidence: [`Current type: ${describeType(manifest[field])}`],
+          remediation: [`Set \`${field}\` to a string value.`],
+          targetPath,
+        }),
+      );
+    }
+  }
+
+  if ("author" in manifest && !isPlainObject(manifest.author)) {
+    checks.push(
+      createCheck({
+        id: "manifest-author-invalid-type",
+        category: "manifest",
+        severity: "error",
+        status: "fail",
+        message: "plugin.json `author` must be an object.",
+        evidence: [`Current type: ${describeType(manifest.author)}`],
+        remediation: ["Set `author` to an object with at least a `name` field."],
+        targetPath,
+      }),
+    );
+  }
+
+  if (typeof manifest.name === "string" && manifest.name && !isHyphenCase(manifest.name)) {
     checks.push(
       createCheck({
         id: "manifest-name-not-hyphen-case",
@@ -84,7 +148,7 @@ export async function evaluatePlugin(pluginRoot) {
     );
   }
 
-  if (manifest.name && manifest.name !== path.basename(pluginRoot)) {
+  if (typeof manifest.name === "string" && manifest.name && manifest.name !== path.basename(pluginRoot)) {
     checks.push(
       createCheck({
         id: "manifest-name-directory-mismatch",
@@ -111,21 +175,38 @@ export async function evaluatePlugin(pluginRoot) {
     "termsOfServiceURL",
     "defaultPrompt",
   ];
-  const iface = manifest.interface || {};
-  for (const field of interfaceFields) {
-    if (!(field in iface)) {
-      checks.push(
-        createCheck({
-          id: `interface-missing-${field}`,
-          category: "manifest",
-          severity: "error",
-          status: "fail",
-          message: `plugin.json interface is missing \`${field}\`.`,
-          evidence: [manifestPath],
-          remediation: [`Add interface.${field} to plugin.json.`],
-          targetPath,
-        }),
-      );
+  if ("interface" in manifest && !isPlainObject(manifest.interface)) {
+    checks.push(
+      createCheck({
+        id: "manifest-interface-invalid-type",
+        category: "manifest",
+        severity: "error",
+        status: "fail",
+        message: "plugin.json `interface` must be an object.",
+        evidence: [`Current type: ${describeType(manifest.interface)}`],
+        remediation: ["Set `interface` to an object with the required presentation fields."],
+        targetPath,
+      }),
+    );
+  }
+
+  const iface = isPlainObject(manifest.interface) ? manifest.interface : {};
+  if (isPlainObject(manifest.interface) || !("interface" in manifest)) {
+    for (const field of interfaceFields) {
+      if (!(field in iface)) {
+        checks.push(
+          createCheck({
+            id: `interface-missing-${field}`,
+            category: "manifest",
+            severity: "error",
+            status: "fail",
+            message: `plugin.json interface is missing \`${field}\`.`,
+            evidence: [manifestPath],
+            remediation: [`Add interface.${field} to plugin.json.`],
+            targetPath,
+          }),
+        );
+      }
     }
   }
 
@@ -157,7 +238,22 @@ export async function evaluatePlugin(pluginRoot) {
       continue;
     }
 
-    const resolvedPath = path.resolve(pluginRoot, fieldValue);
+    const resolvedPath = await resolveConfinedPath(pluginRoot, fieldValue);
+    if (!resolvedPath) {
+      checks.push(
+        createCheck({
+          id: `${label}-path-escapes-plugin`,
+          category: "manifest",
+          severity: "error",
+          status: "fail",
+          message: `${label} must stay inside the plugin root.`,
+          evidence: [`Current value: ${fieldValue}`],
+          remediation: [`Point ${label} at a path inside the plugin directory.`],
+          targetPath,
+        }),
+      );
+      continue;
+    }
     if (!(await pathExists(resolvedPath))) {
       checks.push(
         createCheck({
@@ -174,7 +270,20 @@ export async function evaluatePlugin(pluginRoot) {
     }
   }
 
-  if (Array.isArray(iface.defaultPrompt)) {
+  if ("defaultPrompt" in iface && !Array.isArray(iface.defaultPrompt)) {
+    checks.push(
+      createCheck({
+        id: "default-prompt-invalid-type",
+        category: "manifest",
+        severity: "error",
+        status: "fail",
+        message: "interface.defaultPrompt must be an array of strings.",
+        evidence: [`Current type: ${describeType(iface.defaultPrompt)}`],
+        remediation: ["Set interface.defaultPrompt to an array of starter prompt strings."],
+        targetPath,
+      }),
+    );
+  } else if (Array.isArray(iface.defaultPrompt)) {
     if (iface.defaultPrompt.length > 3) {
       checks.push(
         createCheck({
@@ -189,7 +298,24 @@ export async function evaluatePlugin(pluginRoot) {
         }),
       );
     }
-    const oversizedPrompts = iface.defaultPrompt.filter((prompt) => prompt.length > 128);
+    const invalidPrompts = iface.defaultPrompt.filter((prompt) => typeof prompt !== "string");
+    if (invalidPrompts.length > 0) {
+      checks.push(
+        createCheck({
+          id: "default-prompt-invalid-entry",
+          category: "manifest",
+          severity: "error",
+          status: "fail",
+          message: "One or more default prompts are not strings.",
+          evidence: invalidPrompts.map((prompt) => `Current type: ${describeType(prompt)}`),
+          remediation: ["Replace non-string default prompt entries with strings."],
+          targetPath,
+        }),
+      );
+    }
+    const oversizedPrompts = iface.defaultPrompt.filter(
+      (prompt) => typeof prompt === "string" && prompt.length > 128,
+    );
     if (oversizedPrompts.length > 0) {
       checks.push(
         createCheck({
@@ -230,7 +356,7 @@ export async function evaluatePlugin(pluginRoot) {
         severity: "warning",
         status: "warn",
         message: "The plugin did not expose any discoverable skills.",
-        evidence: [manifest.skills || "./skills/"],
+        evidence: [typeof manifest.skills === "string" && manifest.skills ? manifest.skills : "./skills/"],
         remediation: ["Add at least one skill under the configured skills path."],
         targetPath,
       }),

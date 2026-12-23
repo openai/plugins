@@ -1,6 +1,14 @@
 import path from "node:path";
 
-import { isDirectory, isFile, pathExists, listImmediateDirectories, readJson } from "../lib/files.js";
+import {
+  isDirectory,
+  isFile,
+  isPlainObject,
+  pathExists,
+  listImmediateDirectories,
+  readJson,
+  resolveConfinedPath,
+} from "../lib/files.js";
 
 export async function resolveTarget(inputPath) {
   const resolvedPath = path.resolve(inputPath);
@@ -66,18 +74,23 @@ export async function resolveTarget(inputPath) {
 }
 
 export async function discoverPluginSkillDirectories(pluginRoot, manifest) {
-  const configuredPath = manifest?.skills ? manifest.skills.replace(/^\.\//, "") : "skills";
-  const skillsRoot = path.join(pluginRoot, configuredPath);
-  if (!(await isDirectory(skillsRoot))) {
+  const configuredPath =
+    typeof manifest?.skills === "string" && manifest.skills.trim() ? manifest.skills : "./skills/";
+  const skillsRoot = await resolveConfinedPath(pluginRoot, configuredPath);
+  if (!skillsRoot || !(await isDirectory(skillsRoot))) {
     return [];
   }
 
   const candidates = await listImmediateDirectories(skillsRoot);
   const directories = [];
   for (const candidate of candidates) {
-    const skillFile = path.join(candidate, "SKILL.md");
+    const confinedCandidate = await resolveConfinedPath(pluginRoot, path.relative(pluginRoot, candidate));
+    if (!confinedCandidate) {
+      continue;
+    }
+    const skillFile = path.join(confinedCandidate, "SKILL.md");
     if (await pathExists(skillFile)) {
-      directories.push(candidate);
+      directories.push(confinedCandidate);
     }
   }
   return directories;
@@ -86,4 +99,32 @@ export async function discoverPluginSkillDirectories(pluginRoot, manifest) {
 export async function loadPluginManifest(pluginRoot) {
   const manifestPath = path.join(pluginRoot, ".codex-plugin", "plugin.json");
   return readJson(manifestPath);
+}
+
+export async function readPluginManifest(pluginRoot) {
+  const manifestPath = path.join(pluginRoot, ".codex-plugin", "plugin.json");
+  try {
+    const manifest = await readJson(manifestPath);
+    if (!isPlainObject(manifest)) {
+      return {
+        manifest: null,
+        manifestPath,
+        error: "invalid-type",
+        cause: null,
+      };
+    }
+    return {
+      manifest,
+      manifestPath,
+      error: null,
+      cause: null,
+    };
+  } catch (error) {
+    return {
+      manifest: null,
+      manifestPath,
+      error: "invalid-json",
+      cause: error,
+    };
+  }
 }
