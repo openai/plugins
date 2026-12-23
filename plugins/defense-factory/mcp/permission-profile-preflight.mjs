@@ -20,7 +20,10 @@ function asRecord(value) {
 }
 
 // ../scripts/codex_session.mjs
+var DAYBREAK_REFUSAL = "This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. If you\u2019re doing authorized security work that requires more cyber permissive safeguards, apply for Daybreak access via https://platform.openai.com/settings/organization/status-and-access before retrying.";
 var POLICY_REFUSAL_MESSAGES = /* @__PURE__ */ new Set([
+  DAYBREAK_REFUSAL,
+  `stream disconnected before completion: ChatGPT: ${DAYBREAK_REFUSAL} (cyber_policy)`,
   "This content was flagged for possible biological risk.",
   "Request blocked by cyberPolicy.",
   "Request blocked by a safety policy violation.",
@@ -404,7 +407,7 @@ function stringify(obj, { maxDepth = 1e3, numbersAsFloat = false, strictTemporal
 
 // src/deep-scan/artifacts.ts
 import { execFileSync } from "node:child_process";
-import { constants as constants3, promises as fs } from "node:fs";
+import { constants as constants2, promises as fs } from "node:fs";
 import { userInfo } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
@@ -412,7 +415,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { promisify as promisify2 } from "node:util";
 import {
   closeSync,
-  constants as constants2,
+  constants,
   createReadStream,
   fstatSync,
   existsSync,
@@ -435,161 +438,22 @@ import {
 // src/windows-path.ts
 var SQLITE_WINDOWS_MAX_FILENAME_BYTES = 260 * 4 - 8;
 
-// src/git-worktree.ts
-import { isUtf8 } from "node:buffer";
-function filterQuery(pattern) {
-  const keys = `^(core\\.fsmonitor$|${pattern})`;
-  return ["config", "--null", "--get-regexp", keys];
-}
-var lfsSnapshot = {
-  query: [
-    "-c",
-    "core.fsmonitor=false",
-    ...filterQuery("filter\\.lfs\\.(clean|process)$")
-  ],
-  options: (config) => filterOptions(Buffer.from(config), "snapshot")
-};
-function filterOptions(config, mode) {
-  const options = [];
-  const commands = /* @__PURE__ */ new Map();
-  for (const record of config.toString("latin1").split("\0")) {
-    const split = record.indexOf("\n");
-    const key = split < 0 ? record : record.slice(0, split);
-    const match = /^(filter\..*)\.(clean|process|smudge)$/s.exec(key);
-    if (!match) continue;
-    const driver = match[1];
-    const bytes = Buffer.from(driver, "latin1");
-    if (driver.includes("=") || !isUtf8(bytes))
-      throw new Error("Cannot override the configured Git filter.");
-    const name = bytes.toString();
-    const filter = commands.get(name) ?? {};
-    filter[match[2]] = split < 0 ? "" : record.slice(split + 1);
-    commands.set(name, filter);
-  }
-  for (const [name, filter] of commands) {
-    const lfs = mode !== "apply" && name === "filter.lfs" && filter.clean === "git-lfs clean -- %f" && (!filter.process || filter.process === "git-lfs filter-process" || filter.process === "git-lfs filter-process --skip");
-    if (mode === "snapshot" && !lfs) continue;
-    const replacement = lfs ? lfsComparison() : "";
-    for (const setting of ["clean=", "process=" + replacement, "smudge="])
-      options.push("-c", name + "." + setting);
-    if (filter.clean || filter.process || mode === "apply" && filter.smudge)
-      options.push("-c", name + ".required=true");
-  }
-  return options;
-}
-function lfsComparison() {
-  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
-  const runtime = process.platform === "win32" ? process.execPath.replaceAll("\\", "/") : process.execPath;
-  const script = quote(`(${compareLfs.toString()})()`);
-  return `cd / && NODE_OPTIONS= BUN_OPTIONS= ${quote(runtime)} --input-type=commonjs -e ${script}`;
-}
-function compareLfs() {
-  const fs2 = process.getBuiltinModule("node:fs");
-  const crypto = process.getBuiltinModule("node:crypto");
-  function read2(size) {
-    const buffer = Buffer.allocUnsafe(size);
-    for (let offset = 0; offset < size; ) {
-      const count = fs2.readSync(0, buffer, offset, size - offset, null);
-      if (!count) process.exit();
-      offset += count;
-    }
-    return buffer;
-  }
-  function* packets() {
-    for (; ; ) {
-      const size = parseInt(read2(4).toString(), 16);
-      if (size === 0) return;
-      yield read2(size - 4);
-    }
-  }
-  function send(...lines) {
-    for (const line of lines) {
-      const length = (4 + Buffer.byteLength(line)).toString(16).padStart(4, "0");
-      fs2.writeFileSync(1, length + line);
-    }
-    fs2.writeFileSync(1, "0000");
-  }
-  const expect = (line) => {
-    if (![...packets()].some((packet) => packet.toString() === line + "\n"))
-      throw new Error("Unsupported Git filter request");
-  };
-  expect("version=2");
-  send("git-filter-server\n", "version=2\n");
-  expect("capability=clean");
-  send("capability=clean\n");
-  for (; ; ) {
-    expect("command=clean");
-    const hash = crypto.createHash("sha256");
-    let size = 0;
-    let text = "";
-    for (const packet of packets()) {
-      size += packet.length;
-      hash.update(packet);
-      if (size < 1024) text += packet.toString("latin1");
-    }
-    const pointer = /^version (?:https:\/\/(?:git-lfs|hawser)\.github\.com\/spec\/v1|http:\/\/git-media\.io\/v\/2)\r?\n(?:ext-[ -~]+\r?\n)*oid sha256:[0-9a-f]{64}\r?\nsize [0-9]+(?:\r?\n)?$/;
-    send("status=success\n");
-    if (!size) send();
-    else if (size < 1024 && pointer.test(text)) send(text);
-    else
-      send(
-        `version https://git-lfs.github.com/spec/v1
-oid sha256:${hash.digest("hex")}
-size ${size}
-`
-      );
-    send();
-  }
-}
-
-// src/helpers/inventory-git.ts
-import { AsyncLocalStorage } from "node:async_hooks";
-import { constants, release, tmpdir } from "node:os";
-
-// src/helpers/inventory-paths.ts
+// src/helpers/filesystem-path.ts
 var windows = process.platform === "win32";
-
-// src/helpers/source-preview.ts
-var PREVIEW_READ_BYTES = 64 * 1024;
-
-// src/helpers/inventory-git.ts
-var nativeImageMagic = new Set(
-  process.platform === "darwin" ? [
-    4277009102,
-    3472551422,
-    4277009103,
-    3489328638,
-    // Mach-O
-    3405691582,
-    3199925962,
-    3405691583,
-    3216703178
-    // universal binaries
-  ] : [2135247942]
-);
-var macShebang = process.platform === "darwin";
-var legacyLinuxShebang = process.platform === "linux" && /^(?:[0-4]\.|5\.0(?:\.|-|$))/u.test(release());
-var inventoryViews = new AsyncLocalStorage();
-var unavailableGit = {
-  status: 127,
-  signal: null,
-  stdout: Buffer.alloc(0),
-  stderr: ""
-};
-
-// src/helpers/resolve-security-md.ts
-var windows2 = process.platform === "win32";
 var [uvMajor, uvMinor = 0] = process.versions.uv.split(".").map(Number);
 var endpoint = uvMinor < 50 ? /([\u{10000}\u{10ffff}])/u : /(\u{10ffff})/u;
+
+// src/helpers/inventory-paths.ts
+var windows2 = process.platform === "win32";
 
 // src/scan-read-root.ts
 var linux = process.platform === "linux";
 var windows3 = process.platform === "win32";
-var noFollow = process.platform === "darwin" ? 536870912 : constants2.O_NOFOLLOW ?? 0;
-var fileFlags = constants2.O_RDONLY | noFollow | (constants2.O_NONBLOCK ?? 0);
-var searchDirectoryFlags = (linux ? 2097152 | noFollow : fileFlags) | constants2.O_DIRECTORY;
+var noFollow = process.platform === "darwin" ? 536870912 : constants.O_NOFOLLOW ?? 0;
+var fileFlags = constants.O_RDONLY | noFollow | (constants.O_NONBLOCK ?? 0);
+var searchDirectoryFlags = (linux ? 2097152 | noFollow : fileFlags) | constants.O_DIRECTORY;
 var exclusive = 268435456;
-var temporaryFlags = constants2.O_WRONLY | constants2.O_CREAT | constants2.O_EXCL | (windows3 ? exclusive : 0);
+var temporaryFlags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (windows3 ? exclusive : 0);
 var readChunk = promisify2(read);
 var readBytes = promisify2(readFile);
 var metadataFields = [
