@@ -132,6 +132,7 @@ export async function walkFiles(rootPath, options = {}) {
 
   async function visit(currentPath, depth = 0) {
     const entries = await fs.readdir(currentPath, { withFileTypes: true });
+    const directoryVisits = [];
     for (const entry of entries) {
       const entryPath = path.join(currentPath, entry.name);
       if (entry.isDirectory()) {
@@ -141,13 +142,14 @@ export async function walkFiles(rootPath, options = {}) {
         if (depth === 0 && skipTopLevel.includes(entry.name)) {
           continue;
         }
-        await visit(entryPath, depth + 1);
+        directoryVisits.push(visit(entryPath, depth + 1));
         continue;
       }
       if (entry.isFile()) {
         files.push(entryPath);
       }
     }
+    await Promise.all(directoryVisits);
   }
 
   await visit(rootPath);

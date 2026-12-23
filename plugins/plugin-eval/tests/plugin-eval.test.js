@@ -13,7 +13,7 @@ import { parseCodexJsonStream, summarizeCodexEvents } from "../src/core/benchmar
 import { compareResults } from "../src/core/compare.js";
 import { buildWorkflowGuide } from "../src/core/workflow-guide.js";
 import { parseFrontmatter } from "../src/lib/frontmatter.js";
-import { formatCommandPath } from "../src/lib/files.js";
+import { formatCommandPath, walkFiles } from "../src/lib/files.js";
 import { renderPayload } from "../src/renderers/index.js";
 
 const execFileAsync = promisify(execFile);
@@ -109,6 +109,26 @@ async function writePluginBudgetFixture(rootPath) {
 async function copyDirectory(source, destination) {
   await fs.cp(source, destination, { recursive: true });
 }
+
+test("walkFiles walks sibling directories and sorts the result", async () => {
+  const tempDir = await makeTempDir("plugin-eval-walk");
+  await fs.mkdir(path.join(tempDir, "b"), { recursive: true });
+  await fs.mkdir(path.join(tempDir, "a"), { recursive: true });
+  await fs.writeFile(path.join(tempDir, "root.txt"), "root", "utf8");
+  await fs.writeFile(path.join(tempDir, "b", "second.txt"), "second", "utf8");
+  await fs.writeFile(path.join(tempDir, "a", "first.txt"), "first", "utf8");
+
+  const files = await walkFiles(tempDir);
+
+  assert.deepEqual(
+    files,
+    [
+      path.join(tempDir, "a", "first.txt"),
+      path.join(tempDir, "b", "second.txt"),
+      path.join(tempDir, "root.txt"),
+    ].sort(),
+  );
+});
 
 async function createFakeCodexExecutable(rootPath) {
   const binDir = path.join(rootPath, "bin");
