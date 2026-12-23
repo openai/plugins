@@ -129,8 +129,11 @@ def main() -> None:
     strip = Image.open(args.input).convert("RGBA")
     slots = split_strip(strip, args.frames)
     contents = [crop_to_content(slot, args.alpha_threshold) for slot in slots]
+    max_width, max_height = max_content_size(contents)
     anchor_image, anchor_content = load_anchor(args.anchor, args.alpha_threshold)
-    max_width, max_height = max_content_size([*contents, anchor_content])
+    if anchor_content is not None:
+        max_width = max(max_width, anchor_content.width)
+        max_height = max(max_height, anchor_content.height)
     scale = min(args.frame_size / max_width, args.frame_size / max_height)
 
     out_dir = Path(args.out_dir)
