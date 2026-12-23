@@ -725,6 +725,22 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "codex-powertools",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Brandon030722/codex-powertools.git",
+        "path": "plugins/codex-powertools"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "Codex Powertools"
+      }
     }
   ]
 }
