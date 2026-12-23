@@ -15,12 +15,13 @@ function normalizeUsageCandidate(candidate) {
 
   const inputTokens = toNumber(usage.input_tokens);
   const outputTokens = toNumber(usage.output_tokens);
-  const totalTokens = toNumber(usage.total_tokens) ?? ((inputTokens || 0) + (outputTokens || 0));
+  const reportedTotalTokens = toNumber(usage.total_tokens);
 
-  if (inputTokens === null && outputTokens === null && totalTokens === null) {
+  if (inputTokens === null && outputTokens === null && reportedTotalTokens === null) {
     return null;
   }
 
+  const totalTokens = reportedTotalTokens ?? ((inputTokens || 0) + (outputTokens || 0));
   return {
     input_tokens: inputTokens || 0,
     output_tokens: outputTokens || 0,
