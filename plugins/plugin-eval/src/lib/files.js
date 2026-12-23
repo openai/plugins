@@ -6,6 +6,7 @@ const IGNORED_DIRS = new Set([
   ".git",
   ".hg",
   ".svn",
+  ".plugin-eval",
   "node_modules",
   "dist",
   "build",
