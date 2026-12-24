@@ -838,6 +838,21 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "heyalgo",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/algominds-ai/heyalgo-plugin.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "interface": {
+        "displayName": "HeyAlgo"
+      }
     }
   ]
 }
