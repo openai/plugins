@@ -1,0 +1,43 @@
+{
+  "name": "lageyun",
+  "version": "1.0.10",
+  "description": "Deploy a local web project to a public HTTPS URL with one command, diagnose failed deployments, and manage the resulting site.",
+  "author": {
+    "name": "LageSkills (Guangzhou Lage Cloud Computing Co., Ltd.)",
+    "email": "lageyun@163.com",
+    "url": "https://skills.lageyun.com/"
+  },
+  "homepage": "https://skills.lageyun.com/",
+  "repository": "https://github.com/lageai/code-agent-deploy",
+  "keywords": [
+    "deploy",
+    "deployment",
+    "web-deploy",
+    "hosting",
+    "static-site",
+    "nextjs",
+    "vite",
+    "nodejs",
+    "server",
+    "devops"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "LageSkills Deploy",
+    "shortDescription": "Deploy a web project to a public HTTPS URL",
+    "longDescription": "LageSkills Deploy walks Codex through shipping a local web project to a public HTTPS URL on the Lage Cloud (拉格云) platform: it inspects the stack, picks a build or container target, writes a deploy manifest when one is needed, runs the deployment through the appcli command line tool, and then verifies the live URL. It also covers the failure path: reading build and runtime logs, mapping common errors (missing start command, wrong port, native module, database not mounted, build timeout) to concrete fixes, and re-deploying. Requires an account on console.lageyun.com and a deploy key configured locally; the skill never reads or transmits credentials on its own.",
+    "developerName": "LageSkills",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Write"],
+    "websiteURL": "https://skills.lageyun.com/",
+    "defaultPrompt": [
+      "Deploy this project and give me the public URL",
+      "My deployment failed — read the logs and fix it",
+      "Which deploy target fits this stack?"
+    ],
+    "brandColor": "#0B57D0",
+    "composerIcon": "./assets/composer-icon.png",
+    "logo": "./assets/logo.png",
+    "screenshots": []
+  }
+}
