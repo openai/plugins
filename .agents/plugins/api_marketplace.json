@@ -725,6 +725,27 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "sideread",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/semantic-craft/AGY-SideRead.git",
+        "path": "plugins/sideread",
+        "ref": "distribution",
+        "sha": "49592d2eda126e0fb76092157800a2fe117c6f47"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Productivity",
+      "interface": {
+        "displayName": "SideRead"
+      }
     }
   ]
 }
