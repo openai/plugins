@@ -1,0 +1,46 @@
+{
+  "name": "anchorbrowser",
+  "version": "1.0.0",
+  "description": "Run web tasks in cloud browsers, manage browser sessions and saved logins, and search the Anchor Browser docs.",
+  "author": {
+    "name": "Anchor Browser",
+    "email": "support@anchorbrowser.io",
+    "url": "https://anchorbrowser.io"
+  },
+  "homepage": "https://docs.anchorbrowser.io/advanced/mcp",
+  "repository": "https://github.com/anchorbrowser/anchor-mcp-plugin",
+  "license": "MIT",
+  "keywords": [
+    "browser",
+    "automation",
+    "web",
+    "authentication",
+    "agents"
+  ],
+  "apps": "./.app.json",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Anchor Browser",
+    "shortDescription": "Cloud browsers for AI agents",
+    "longDescription": "Run a web task in an Anchor cloud browser and get the result as text or structured JSON. You can also start and end sessions, open a live view, reuse saved logins, and search the documentation.\n\nRequires an Anchor Browser account. Sign in through the browser link to save a login. Browser sessions run in Anchor’s cloud and use account credits.",
+    "developerName": "Anchor Browser",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://anchorbrowser.io",
+    "supportURL": "https://docs.anchorbrowser.io/advanced/mcp#getting-help",
+    "privacyPolicyURL": "https://anchorbrowser.io/privacy-policy",
+    "termsOfServiceURL": "https://anchorbrowser.io/terms",
+    "defaultPrompt": [
+      "Search the Anchor Browser docs for session timeouts.",
+      "Read the heading and link URL on example.com, then end the session.",
+      "Open example.com in an Anchor browser and share the live view link."
+    ],
+    "brandColor": "#000000",
+    "brandColorDark": "#FFFFFF",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  }
+}
