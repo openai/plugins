@@ -24,7 +24,24 @@ function maskCodeExamples(lines) {
   const prose = [];
   const listMarker = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]+|$)/;
   let fence = null;
-  for (const line of lines) {
+  let quoteDepth = 0;
+  for (let line of lines) {
+    // Inside a fence, any extra quote markers are literal code.
+    let depth = 0;
+    while (!fence || depth < quoteDepth) {
+      const quote = /^ {0,3}>[ \t]?/.exec(line);
+      if (!quote) {
+        break;
+      }
+      line = line.slice(quote[0].length);
+      depth++;
+    }
+    if (depth !== quoteDepth) {
+      prose.push("");
+      quoteDepth = depth;
+      fence = null;
+    }
+
     if (fence?.indent && !line.startsWith(fence.indent) && line.trim()) {
       fence = null;
     }

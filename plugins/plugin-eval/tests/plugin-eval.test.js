@@ -246,6 +246,21 @@ test("skill links survive unmatched backticks in headings and separate list item
   assert.deepEqual(result, { broken: links, count: 2, links });
 });
 
+test("skill links survive unmatched backticks across blockquote boundaries", async (t) => {
+  const result = await analyzeSkillLinks(t, [
+    "Unmatched `",
+    "> [real](real.md) and `code`",
+    "> ~~~md",
+    "> [example](fenced.md)",
+    "> ~~~",
+    "> Use `example",
+    "> [example](inline.md)` and unmatched `",
+    ">> [nested](nested.md) and `code`",
+  ]);
+  const links = ["real.md", "nested.md"];
+  assert.deepEqual(result, { broken: links, count: 2, links });
+});
+
 test("skill links survive unmatched backticks and code in link labels", async (t) => {
   const result = await analyzeSkillLinks(t, [
     "An unmatched ` before [real](before.md).",
