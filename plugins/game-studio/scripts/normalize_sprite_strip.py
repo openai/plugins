@@ -123,6 +123,8 @@ def main() -> None:
         raise SystemExit("--frames must be at least 1.")
     if args.frame_size < 1:
         raise SystemExit("--frame-size must be positive.")
+    if not 0 <= args.alpha_threshold <= 255:
+        raise SystemExit("--alpha-threshold must be between 0 and 255.")
     if args.lock_frame1 and not args.anchor:
         raise SystemExit("--lock-frame1 requires --anchor.")
 
