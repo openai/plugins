@@ -123,6 +123,8 @@ export function formatCommandPath(targetPath, options = {}) {
 }
 
 export async function walkFiles(rootPath, options = {}) {
+  if (await isFile(rootPath)) return [rootPath];
+
   const files = [];
   const {
     excludeDirs = [],

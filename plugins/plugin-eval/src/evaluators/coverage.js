@@ -28,7 +28,7 @@ async function findCoverageFiles(rootPath) {
     }
   }
 
-  await visit(rootPath);
+  if ((await fs.stat(rootPath)).isDirectory()) await visit(rootPath);
   return results.sort();
 }
 
