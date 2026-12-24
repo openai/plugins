@@ -2,8 +2,26 @@ function countIndent(line) {
   return line.length - line.trimStart().length;
 }
 
+function stripScalarComment(value) {
+  if (value.startsWith("[")) return value;
+  let quote = ["'", '"'].includes(value[0]) ? value[0] : null;
+  for (let index = quote ? 1 : 0; index < value.length; index += 1) {
+    const character = value[index];
+    if (quote === '"' && character === "\\") {
+      index += 1;
+    } else if (quote === "'" && character === "'" && value[index + 1] === "'") {
+      index += 1;
+    } else if (character === quote) {
+      quote = null;
+    } else if (!quote && character === "#" && (index === 0 || /\s/.test(value[index - 1]))) {
+      return value.slice(0, index).trimEnd();
+    }
+  }
+  return value;
+}
+
 function parseScalar(rawValue) {
-  const value = rawValue.trim();
+  const value = stripScalarComment(rawValue.trim());
   if (!value) {
     return "";
   }
