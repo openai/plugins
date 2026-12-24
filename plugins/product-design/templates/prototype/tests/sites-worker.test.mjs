@@ -61,6 +61,21 @@ test("does not turn missing API or write requests into the app shell", async () 
   }
 });
 
+test("uses the app shell only for an acceptable HTML media range", async () => {
+  for (const [accept, status] of [
+    ["application/json, text/html;q=0", 404],
+    ["text/html-fragment", 404],
+    ["application/json, Text/HTML;Q=0.5", 200],
+  ]) {
+    const response = await worker.fetch(
+      new Request("https://example.test/missing", { headers: { accept } }),
+      { ASSETS: { fetch: async (request) =>
+        new Response(null, { status: new URL(request.url).pathname === "/index.html" ? 200 : 404 }) } },
+    );
+    assert.equal(response.status, status, accept);
+  }
+});
+
 test("emits the files required by Sites packaging", async () => {
   await access(new URL("../dist/client/index.html", import.meta.url));
   await access(new URL("../dist/server/index.js", import.meta.url));
