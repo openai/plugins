@@ -838,6 +838,23 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "git-graph",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/yuyu5333/codex-git-graph.git",
+        "path": "plugins/git-graph",
+        "sha": "39847239825ac2241ef48ab8e5faad9ff64ae705"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "Git Graph"
+      }
     }
   ]
 }
