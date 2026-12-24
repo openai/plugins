@@ -725,6 +725,25 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "everos",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/EverMind-AI/EverOS.git",
+        "path": "plugins/codex-directory"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Productivity",
+      "interface": {
+        "displayName": "EverOS"
+      }
     }
   ]
 }
