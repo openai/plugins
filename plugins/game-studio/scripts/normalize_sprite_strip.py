@@ -69,6 +69,8 @@ def crop_to_content(image: Image.Image, alpha_threshold: int) -> Image.Image | N
 def split_strip(strip: Image.Image, frames: int) -> list[Image.Image]:
     if frames < 1:
         raise ValueError("frames must be at least 1")
+    if frames > strip.width:
+        raise ValueError(f"{frames} frames do not fit in a {strip.width}-pixel-wide strip.")
     step = strip.width / frames
     slots: list[Image.Image] = []
     for index in range(frames):
@@ -127,7 +129,10 @@ def main() -> None:
         raise SystemExit("--lock-frame1 requires --anchor.")
 
     strip = Image.open(args.input).convert("RGBA")
-    slots = split_strip(strip, args.frames)
+    try:
+        slots = split_strip(strip, args.frames)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     contents = [crop_to_content(slot, args.alpha_threshold) for slot in slots]
     anchor_image, anchor_content = load_anchor(args.anchor, args.alpha_threshold)
     max_width, max_height = max_content_size([*contents, anchor_content])
