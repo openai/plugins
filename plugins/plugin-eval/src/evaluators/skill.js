@@ -218,7 +218,13 @@ export async function evaluateSkill(skillRoot, options = {}) {
 
   const brokenLinks = [];
   for (const target of relativeLinks) {
-    const candidatePath = path.resolve(skillRoot, target);
+    let pathname = target.split(/[?#]/, 1)[0];
+    try {
+      pathname = decodeURIComponent(pathname);
+    } catch {
+      // A literal local filename can contain a percent sign.
+    }
+    const candidatePath = path.resolve(skillRoot, pathname);
     if (!(await pathExists(candidatePath))) {
       brokenLinks.push(target);
     }
