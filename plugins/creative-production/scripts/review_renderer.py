@@ -82,12 +82,14 @@ def normalize_preset(value: str | None) -> str:
 
 
 def image_files(out_dir: Path) -> list[Path]:
-    web = sorted(out_dir.glob("[0-9]*-*-web.png"))
-    if web:
-        return web
-    return sorted(
-        path for path in out_dir.glob("[0-9]*-*.png") if not path.name.endswith("-web.png")
-    )
+    # Previews may arrive one at a time. Prefer them per shot, not per directory.
+    shots: dict[str, Path] = {}
+    for path in out_dir.glob("[0-9]*-*.png"):
+        if path.name.endswith("-web.png"):
+            shots[path.name.removesuffix("-web.png") + ".png"] = path
+        else:
+            shots.setdefault(path.name, path)
+    return [shots[name] for name in sorted(shots)]
 
 
 def _index_width(manifest: list[dict[str, Any]]) -> int:
@@ -152,7 +154,8 @@ def _image_cards_from_files(
             else path.stem.replace("-web", "").replace("-", " ").title()
         )
         index = item.get("index") if item else path.name.split("-", 1)[0]
-        href = escape(str(item.get("href") if item and item.get("href") else original), quote=True)
+        target = original if path.name == original or (path.parent / original).is_file() else path.name
+        href = escape(str(item.get("href") if item and item.get("href") else target), quote=True)
         src = escape(str(item.get("src") if item and item.get("src") else path.name), quote=True)
         caption = _caption_for(item, label, index or idx, width) if show_captions else ""
         controls = _controls_for(src, label) if show_controls else ""
