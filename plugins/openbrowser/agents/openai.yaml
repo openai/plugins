@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenBrowser"
+  short_description: "Control real browsers with code and MCP"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/logo.png"
+  default_prompt: "Use OpenBrowser to navigate this site, extract the data, and report what you find."
