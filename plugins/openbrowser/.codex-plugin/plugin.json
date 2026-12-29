@@ -37,6 +37,7 @@
     ],
     "websiteURL": "https://openbrowser.me",
     "privacyPolicyURL": "https://openbrowser.me/privacy",
+    "termsOfServiceURL": "https://openbrowser.me/terms",
     "defaultPrompt": [
       "Scrape this page and extract the data",
       "Fill out this form and submit it",

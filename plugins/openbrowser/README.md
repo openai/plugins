@@ -58,6 +58,7 @@ openbrowser-ai -c "print(await evaluate('document.title'))"
 - [Source repository](https://github.com/billy-enrizky/openbrowser-ai)
 - [Security policy](https://github.com/billy-enrizky/openbrowser-ai/blob/main/SECURITY.md)
 - [Privacy policy](https://openbrowser.me/privacy)
+- [Terms of service](https://openbrowser.me/terms)
 
 ## License
 
