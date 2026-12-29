@@ -838,6 +838,27 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "sideread",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/semantic-craft/AGY-SideRead.git",
+        "path": "plugins/sideread",
+        "ref": "distribution",
+        "sha": "1948f98b03d574bb6348f5a1c0a0907f3f2fefd1"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Productivity",
+      "interface": {
+        "displayName": "SideRead"
+      }
     }
   ]
 }
