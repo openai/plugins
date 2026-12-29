@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "boxfor": {
+      "type": "http",
+      "url": "https://boxfor.ai/mcp",
+      "note": "Official boxfor.ai remote Streamable HTTP MCP server. Supports OAuth 2.1 + PKCE Dynamic Client Registration on first connection, Bearer API key auth for automation, or ?guest=1 for zero-signup 72-hour trial sandboxes."
+    }
+  }
+}

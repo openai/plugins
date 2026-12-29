@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deploy on boxfor.ai"
+  short_description: "Deploy Python, Node.js & SQLite apps to Ubuntu HTTPS VMs"
+  default_prompt: "Package and deploy this web app or webhook service to a live public HTTPS URL on boxfor.ai with persistent /data SQLite storage, verify HTTP 200, and share the live URL."

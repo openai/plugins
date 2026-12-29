@@ -1,0 +1,56 @@
+{
+  "name": "boxfor",
+  "version": "1.3.3",
+  "description": "Deploy Python FastAPI, Flask, Node.js, Express, SQLite, Docker, and GitHub web apps to persistent Ubuntu 24.04 VMs with live public HTTPS/WSS URLs and remote MCP tools.",
+  "author": {
+    "name": "boxfor.ai",
+    "email": "ops@boxfor.ai",
+    "url": "https://boxfor.ai"
+  },
+  "homepage": "https://boxfor.ai",
+  "repository": "https://github.com/boxforai/boxfor",
+  "license": "MIT",
+  "keywords": [
+    "boxfor",
+    "deployment",
+    "hosting",
+    "python",
+    "fastapi",
+    "flask",
+    "nodejs",
+    "express",
+    "sqlite",
+    "ubuntu",
+    "vm",
+    "https",
+    "webhooks",
+    "cloud",
+    "docker"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "boxfor.ai",
+    "shortDescription": "Deploy Python, Node.js & SQLite apps to Ubuntu HTTPS VMs",
+    "longDescription": "Provision persistent Ubuntu 24.04 Linux VMs and deploy full-stack Python (FastAPI, Flask), Node.js 22 (Express, WebSockets, node:sqlite), SQLite databases, Dockerfiles, and GitHub repositories to live public HTTPS/WSS URLs via boxfor.ai's remote OAuth 2.1 MCP server and deployment skills.",
+    "developerName": "boxfor.ai",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://boxfor.ai",
+    "privacyPolicyURL": "https://boxfor.ai/privacy",
+    "termsOfServiceURL": "https://boxfor.ai/terms",
+    "supportURL": "https://github.com/boxforai/boxfor/issues",
+    "defaultPrompt": [
+      "Deploy this Python FastAPI and SQLite app to a live public HTTPS URL on boxfor.ai",
+      "Ship this Node.js Express webhook or poll app to an always-on Ubuntu VM on boxfor.ai",
+      "Check my running boxfor.ai Linux instances and live HTTPS routes"
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/logo.png",
+    "screenshots": [],
+    "brandColor": "#111111"
+  }
+}
