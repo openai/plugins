@@ -1,0 +1,3 @@
+interface:
+  display_name: "Web Scraping"
+  short_description: "Extract structured data from websites with pagination"
