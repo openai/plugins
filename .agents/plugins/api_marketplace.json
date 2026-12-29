@@ -733,7 +733,7 @@
         "url": "https://github.com/semantic-craft/AGY-SideRead.git",
         "path": "plugins/sideread",
         "ref": "distribution",
-        "sha": "ed5fdfc46401d766878a0bc2cb2fd3c580c543c7"
+        "sha": "1948f98b03d574bb6348f5a1c0a0907f3f2fefd1"
       },
       "policy": {
         "installation": "AVAILABLE",
