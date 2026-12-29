@@ -725,6 +725,19 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "3gpp-scout",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/carrotlabsai/3gpp-scout-mcp.git",
+        "path": "plugins/3gpp-scout"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Education & Research"
     }
   ]
 }
