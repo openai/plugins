@@ -838,6 +838,23 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "agentmemory",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/rohitg00/agentmemory.git",
+        "path": "plugin",
+        "sha": "5e7d62a66a2b5b34b738d6fb832f5b219b302953"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "Agent Memory"
+      }
     }
   ]
 }
