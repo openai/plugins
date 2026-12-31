@@ -732,7 +732,7 @@
         "source": "git-subdir",
         "url": "https://github.com/rohitg00/agentmemory.git",
         "path": "plugin",
-        "sha": "43a6748da1d8237b271fe6263e18e6311bc77198"
+        "sha": "5e7d62a66a2b5b34b738d6fb832f5b219b302953"
       },
       "policy": {
         "installation": "AVAILABLE",
