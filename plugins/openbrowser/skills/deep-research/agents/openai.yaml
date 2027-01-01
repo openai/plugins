@@ -1,0 +1,3 @@
+interface:
+  display_name: "Deep Research"
+  short_description: "Cited multi-source web research with markdown and JSON reports"

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Page Analysis"
+  short_description: "Analyze page content, structure, metadata, and interactive elements"

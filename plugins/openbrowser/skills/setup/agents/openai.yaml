@@ -1,0 +1,3 @@
+interface:
+  display_name: "Setup"
+  short_description: "Install OpenBrowser, configure MCP, and verify a browser session"

@@ -1,0 +1,51 @@
+{
+  "name": "openbrowser",
+  "version": "0.1.272",
+  "description": "AI-powered browser automation: let Codex control real web browsers to navigate, click, type, extract content, automate workflows, and reuse saved login sessions.",
+  "author": {
+    "name": "OpenBrowser Team",
+    "email": "billy.enrizky@gmail.com",
+    "url": "https://github.com/billy-enrizky/openbrowser-ai"
+  },
+  "homepage": "https://docs.openbrowser.me",
+  "repository": "https://github.com/billy-enrizky/openbrowser-ai",
+  "license": "MIT",
+  "keywords": [
+    "browser",
+    "automation",
+    "web-scraping",
+    "testing",
+    "mcp",
+    "openbrowser",
+    "web-automation",
+    "ai-agent",
+    "file-download",
+    "cli-daemon"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "OpenBrowser",
+    "shortDescription": "Control real browsers with code and MCP",
+    "longDescription": "OpenBrowser gives Codex direct control of real web browsers. A local MCP server exposes create_context, execute_code, get_status, reset_browser, close_context, web_search, and scrape_web, and eight skills cover setup, web scraping, deep research, form filling, end-to-end testing, page analysis, accessibility audits, and file downloads. Codex writes Python that runs in a persistent per-context namespace, so it can navigate pages, extract structured data, verify flows, and reuse saved login sessions through isolated browser profiles. No separate API key is required.",
+    "developerName": "OpenBrowser",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://openbrowser.me",
+    "privacyPolicyURL": "https://openbrowser.me/privacy",
+    "termsOfServiceURL": "https://openbrowser.me/terms",
+    "defaultPrompt": [
+      "Scrape this page and extract the data",
+      "Fill out this form and submit it",
+      "Audit this page for accessibility issues"
+    ],
+    "brandColor": "#0EA5E9",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/logo.png",
+    "screenshots": []
+  }
+}

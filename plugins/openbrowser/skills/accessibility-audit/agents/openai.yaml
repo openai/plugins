@@ -1,0 +1,3 @@
+interface:
+  display_name: "Accessibility Audit"
+  short_description: "Audit web pages for WCAG compliance and accessibility issues"

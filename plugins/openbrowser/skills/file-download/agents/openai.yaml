@@ -1,0 +1,3 @@
+interface:
+  display_name: "File Download"
+  short_description: "Download PDFs, CSVs, and files using the browser session"

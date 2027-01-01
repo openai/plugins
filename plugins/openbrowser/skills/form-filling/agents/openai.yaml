@@ -1,0 +1,3 @@
+interface:
+  display_name: "Form Filling"
+  short_description: "Fill forms, log in, and complete multi-step wizards"
