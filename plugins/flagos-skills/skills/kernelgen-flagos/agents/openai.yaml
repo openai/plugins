@@ -1,0 +1,3 @@
+interface:
+  display_name: "KernelGen (FlagOS)"
+  short_description: "Generate, optimize, and specialize Triton GPU kernels via the KernelGen MCP service."

@@ -725,6 +725,21 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "flagos-skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/flagos-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "FlagOS Skills"
+      }
     }
   ]
 }
