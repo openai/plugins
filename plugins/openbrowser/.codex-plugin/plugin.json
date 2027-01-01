@@ -1,6 +1,6 @@
 {
   "name": "openbrowser",
-  "version": "0.1.268",
+  "version": "0.1.272",
   "description": "AI-powered browser automation: let Codex control real web browsers to navigate, click, type, extract content, automate workflows, and reuse saved login sessions.",
   "author": {
     "name": "OpenBrowser Team",
