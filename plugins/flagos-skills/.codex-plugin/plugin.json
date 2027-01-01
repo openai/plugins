@@ -1,0 +1,44 @@
+{
+  "name": "flagos-skills",
+  "version": "1.1.0",
+  "description": "Agent skills for the FlagOS multi-chip AI inference platform: kernel generation and optimization, model migration, environment verification, performance testing, and developer tooling.",
+  "author": {
+    "name": "FlagOS Contributors",
+    "url": "https://github.com/flagos-ai"
+  },
+  "homepage": "https://github.com/flagos-ai/skills",
+  "repository": "https://github.com/flagos-ai/skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "flagos",
+    "multi-chip",
+    "agent-skills",
+    "vllm",
+    "triton",
+    "kernel-generation",
+    "gpu",
+    "npu"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "FlagOS Skills",
+    "shortDescription": "Generate, optimize, and specialize Triton GPU kernels via MCP",
+    "longDescription": "FlagOS Skills packages domain workflows from the open-source FlagOS multi-chip AI software stack. This plugin bundles kernelgen-flagos, which routes Triton kernel generation, optimization, and platform specialization for FlagGems, vLLM, and general Python/Triton projects to the KernelGen MCP service.",
+    "developerName": "FlagOS",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://flagos.io/",
+    "privacyPolicyURL": "https://flagos.io/",
+    "termsOfServiceURL": "https://github.com/flagos-ai/skills/blob/2ffcb67203d502c864f4e5191e75f936f4dabaa1/LICENSE",
+    "defaultPrompt": [
+      "Generate a Triton rms_norm kernel for this repository.",
+      "Optimize this Triton operator for inference.",
+      "Specialize this Triton kernel for Ascend NPU."
+    ],
+    "brandColor": "#1D4ED8",
+    "screenshots": []
+  }
+}
