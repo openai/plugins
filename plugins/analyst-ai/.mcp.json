@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "analyst-ai": {
+      "type": "http",
+      "url": "https://analyze.analyst.ai/mcp/auth",
+      "oauth_resource": "https://analyze.analyst.ai/mcp/auth"
+    }
+  }
+}

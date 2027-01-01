@@ -1,0 +1,4 @@
+interface:
+  display_name: "analyst.ai"
+  short_description: "Live user-perspective QA for web apps, Android builds, and localhost"
+  default_prompt: "Use analyst.ai to test https://your-staging-url as a new user and show my credit quote first."

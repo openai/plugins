@@ -838,6 +838,21 @@
       "interface": {
         "displayName": "Qodo"
       }
+    },
+    {
+      "name": "analyst-ai",
+      "source": {
+        "source": "local",
+        "path": "./plugins/analyst-ai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "interface": {
+        "displayName": "analyst.ai"
+      }
     }
   ]
 }
