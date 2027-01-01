@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Live user-perspective QA for web apps, Android .apk builds, and local dev servers over MCP. Ranked bugs, screenshots, and fix re-checks.",
   "author": {
-    "name": "analyst.ai (Pallax Inc.)",
+    "name": "analyst.ai",
     "url": "https://analyst.ai"
   },
   "homepage": "https://analyst.ai/agents/codex/",
@@ -24,7 +24,7 @@
     "displayName": "analyst.ai",
     "shortDescription": "Live user-perspective QA with ranked bugs and fix re-checks",
     "longDescription": "AI analysts test your live web app, Android .apk build, or local dev server like a real first-time customer, and return a severity-ranked bug list with screenshots and ready-to-paste fix briefs directly inside Codex — with zero test scripts, zero SDK, and zero source-code upload.",
-    "developerName": "analyst.ai (Pallax Inc.)",
+    "developerName": "analyst.ai",
     "category": "Developer Tools",
     "capabilities": [
       "Interactive",
