@@ -725,6 +725,21 @@
         ]
       },
       "category": "Security"
+    },
+    {
+      "name": "lemongraph",
+      "source": {
+        "source": "local",
+        "path": "./plugins/lemongraph"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL",
+        "products": [
+          "CODEX"
+        ]
+      },
+      "category": "Productivity"
     }
   ]
 }

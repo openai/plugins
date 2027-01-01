@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "lemongraph": {
+      "type": "http",
+      "url": "https://api.lemongraph.dev/mcp",
+      "oauth_resource": "https://api.lemongraph.dev/mcp"
+    }
+  }
+}
