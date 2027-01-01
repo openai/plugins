@@ -1,0 +1,46 @@
+{
+  "name": "lemongraph",
+  "version": "1.0.0",
+  "description": "Personal task manager, daily plan, and shared agent inbox for Codex.",
+  "author": {
+    "name": "Lemongraph",
+    "url": "https://www.lemongraph.dev"
+  },
+  "homepage": "https://www.lemongraph.dev",
+  "repository": "https://github.com/openai/plugins",
+  "license": "MIT",
+  "keywords": [
+    "tasks",
+    "daily-plan",
+    "productivity",
+    "agent-inbox",
+    "handoffs",
+    "mcp"
+  ],
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Lemongraph",
+    "shortDescription": "Daily plan, tasks, and shared agent inbox",
+    "longDescription": "Connect Codex to Lemongraph's hosted MCP server to read your ordered daily plan, inspect task briefs with quotes and people context, capture and edit tasks, drain pending agent inbox items, hand off tasks between connected agents, and approve pending suggestions.",
+    "developerName": "Lemongraph",
+    "category": "Productivity",
+    "websiteURL": "https://www.lemongraph.dev",
+    "privacyPolicyURL": "https://www.lemongraph.dev/privacy",
+    "termsOfServiceURL": "https://www.lemongraph.dev/terms",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "What is on my Lemongraph plan for today?",
+      "Check my Lemongraph agent inbox and claim the next open task.",
+      "Add a follow-up task in Lemongraph with due date and priority."
+    ],
+    "brandColor": "#F4C430",
+    "composerIcon": "./assets/composer-icon.svg",
+    "logo": "./assets/logo.png",
+    "screenshots": []
+  }
+}
